@@ -71,7 +71,7 @@ EasyTier 服务端 + 网页管理面板 + 访客准入审批，再配合 Windows
    └─ EasyLink-v1.0/                     客户端源码（已解包，便于直接浏览）：client.py · installer.py · *.spec · version_info.txt · icons.py · defaults.json · 使用说明.txt
 ```
 
-> 三个产出物既在本仓库里，也同时附在 [Releases](../../releases) 页，按需取用。
+> 三个产出物既在本仓库里，也同时附在 [Releases](../../releases) 页（附件名：`easytier-node-v1.0.zip`、`EasyLink-Setup-v1.0.exe`、`EasyLink-Source-v1.0.zip`），按需取用。
 
 ---
 
