@@ -1,0 +1,37 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# 构建产物（客户端二进制已在 client/ 与 Releases 中提供，不入库构建中间产物）
+build/
+dist/
+*.spec.bak
+
+# 本地配置 / 运行数据（绝不提交）
+config.json
+data.json
+data.json.corrupt-*
+cred
+join.key
+*.pem
+*.key
+*.crt
+*.der
+*.mobileconfig
+*.log
+known.json
+goose-notify.conf
+et-watch.conf
+
+# 编辑器 / 系统
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.swp
+*.tmp
+*.bak
+*.bak.*

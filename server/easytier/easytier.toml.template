@@ -1,0 +1,55 @@
+# ============================================================================
+#  EasyTier 服务端配置 · 参考模板（v1.0）
+# ----------------------------------------------------------------------------
+#  这只是「配置好之后长什么样」的参考，不要原样拷去用：
+#  真正的 /etc/easytier/easytier.toml 由 install-server.sh → deploy.sh 在服务器
+#  本机生成（网络名 12 位随机、密钥 24 位随机，mode 600），再由第 2 步自动补上
+#  credential_file 与 [secure_mode]。
+#  注意：TOML 里写 peers / rpc_portal / rpc_portal_whitelist 无效（2.6.4 起会被
+#  静默丢弃），这三项由 systemd 命令行传入。
+# ============================================================================
+
+instance_name = "easytier-node"
+hostname      = "easytier-node"
+
+# 组网 IP：true = 自动从 10.x 网段取一个（服务器通常是 10.x.x.1）
+dhcp = true
+
+# 对外监听（访客与管理员设备都连这里；云安全组放行 11010）
+listeners = [
+    "tcp://0.0.0.0:11010",
+    "udp://0.0.0.0:11010",
+]
+
+# 云主机网卡上只有内网 IP 时必须写：告诉别人「连不回来的那个公网地址」也能找到我
+mapped_listeners = ["tcp://<公网IP>:11010"]
+
+# 凭据持久化文件：必须在第一个 [table] 之前的顶层！
+# 面板为每位访客签发的通行证（credential）存在这里；位置写错 = 重启后全失效。
+credential_file = "/var/lib/easytier/credentials.json"
+
+[network_identity]
+network_name   = "<deploy.sh 随机生成的 12 位网络名>"
+network_secret = "<deploy.sh 随机生成的 24 位密钥>"
+
+[flags]
+# 只信任持有相同网络密钥/有效凭据的节点
+private_mode = true
+# 转发权只留给服务器自己：全网只有它允许中转，客户端必须写空串
+relay_network_whitelist = "<网络名>"
+# 魔法 DNS 后缀：访客端可解析 <hostname>.<tld> 形式的组网内名字
+tld_dns_zone = "et.internal"
+
+# 安全模式：面板凭据体系生效的前提；所有节点必须同时开启
+[secure_mode]
+enabled = true
+# 必须固定（install-server.sh 用 openssl rand -base64 32 生成一次后写死）；
+# 每次启动换密钥 = 已发出的通行证全部作废
+local_private_key = "<base64 32 字节，固定>"
+
+# ----------------------------------------------------------------------------
+#  客户端（访客 / 管理设备）对应的 [flags] 段：
+#    relay_network_whitelist = ""      # 空 = 本机不为任何人转发
+#    need_p2p = true
+#  以及 [secure_mode] enabled = true（访客用易联客户端，已内置 --secure-mode true）
+# ----------------------------------------------------------------------------

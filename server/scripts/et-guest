@@ -1,0 +1,158 @@
+#!/usr/bin/env bash
+# EasyTier 访客账户管理
+# 给组网访客开一个「只能传文件」的受限账户：无 shell、无 sudo、无端口转发、根目录被锁死。
+#
+# 用法: et-guest status [--json] | enable | disable | passwd
+set -uo pipefail
+
+GUSER="${ET_GUEST_USER:-etguest}"
+GROOT="${ET_GUEST_ROOT:-/srv/etguest}"
+SSHD=/etc/ssh/sshd_config
+BEGIN="# >>> et-guest (managed by et-guest, do not edit) >>>"
+END="# <<< et-guest (managed by et-guest) <<<"
+
+JSON=0
+CMD="${1:-status}"
+shift || true
+for a in "$@"; do [ "$a" = "--json" ] && JSON=1; done
+
+die() { printf '✗ %s\n' "$*" >&2; exit 1; }
+need_root() { [ "$(id -u)" = 0 ] || die "需要 root 权限执行"; }
+block_present() { grep -qF "$BEGIN" "$SSHD" 2>/dev/null; }
+
+remove_block() {
+    python3 - "$SSHD" "$BEGIN" "$END" <<'PY'
+import sys
+p, b, e = sys.argv[1:4]
+try:
+    s = open(p, encoding='utf-8').read()
+except FileNotFoundError:
+    sys.exit(0)
+i, j = s.find(b), s.find(e)
+if i != -1 and j != -1:
+    s = s[:i] + s[j + len(e):]
+    s = s.rstrip('\n') + '\n'
+    open(p, 'w', encoding='utf-8').write(s)
+PY
+}
+
+add_block() {
+    remove_block
+    cat >>"$SSHD" <<EOF
+
+$BEGIN
+# 访客只允许 SFTP，根目录锁定，禁止一切转发与交互式登录
+Match User $GUSER
+    ChrootDirectory $GROOT
+    ForceCommand internal-sftp -d /files
+    AllowTcpForwarding no
+    AllowAgentForwarding no
+    PermitTunnel no
+    X11Forwarding no
+    PermitTTY no
+    PasswordAuthentication yes
+$END
+EOF
+}
+
+reload_sshd() {
+    systemctl reload ssh 2>/dev/null || systemctl reload sshd 2>/dev/null || \
+        die "sshd 重载失败"
+}
+
+apply_sshd() {
+    local bak
+    bak="$(mktemp /tmp/sshd_config.XXXXXX)"
+    cp "$SSHD" "$bak"
+    add_block
+    if ! sshd -t 2>/tmp/et-guest-sshd.err; then
+        cp "$bak" "$SSHD"
+        rm -f "$bak"
+        die "sshd 配置校验失败，已回滚: $(tr -d '\n' </tmp/et-guest-sshd.err)"
+    fi
+    reload_sshd || { cp "$bak" "$SSHD"; reload_sshd; die "重载后异常，已回滚"; }
+    rm -f "$bak"
+}
+
+pwd_state() {
+    local h
+    h="$(getent shadow "$GUSER" 2>/dev/null | cut -d: -f2)"
+    case "$h" in
+        '' | '!'* | '*'*) echo "locked" ;;
+        *) echo "set" ;;
+    esac
+}
+
+cmd_status() {
+    local exists=false block=false locked=true enabled=false files=0 pw=locked dirsize=0
+    id "$GUSER" >/dev/null 2>&1 && exists=true
+    block_present && block=true
+    pw="$(pwd_state)"
+    [ "$pw" = "set" ] && locked=false
+    [ "$exists" = true ] && [ "$block" = true ] && [ "$locked" = false ] && enabled=true
+    if [ -d "$GROOT/files" ]; then
+        files=$(find "$GROOT/files" -maxdepth 1 -mindepth 1 2>/dev/null | wc -l)
+        dirsize=$(du -sk "$GROOT/files" 2>/dev/null | awk '{print $1}')
+    fi
+    if [ "$JSON" = 1 ]; then
+        printf '{"user":"%s","root":"%s","exists":%s,"sshd_block":%s,"password":"%s","enabled":%s,"files":%s,"bytes":%s,"port":22}\n' \
+            "$GUSER" "$GROOT" "$exists" "$block" "$pw" "$enabled" "$files" "${dirsize:-0}"
+    else
+        echo "账户    : $GUSER"
+        echo "目录    : $GROOT/files"
+        echo "已存在  : $exists"
+        echo "sshd 块 : $block"
+        echo "密码    : $pw"
+        echo "状态    : $([ "$enabled" = true ] && echo 已启用 || echo 未启用)"
+        echo "文件数  : $files"
+    fi
+}
+
+cmd_enable() {
+    need_root
+    local created=no
+    if ! id "$GUSER" >/dev/null 2>&1; then
+        useradd -d "$GROOT" -M -s /usr/sbin/nologin "$GUSER" 2>/dev/null || die "创建用户失败"
+        created=yes
+    fi
+    mkdir -p "$GROOT/files"
+    chown root:root "$GROOT"
+    chmod 755 "$GROOT"
+    chown "$GUSER:$GUSER" "$GROOT/files"
+    chmod 755 "$GROOT/files"
+    apply_sshd
+    usermod -U "$GUSER" 2>/dev/null || true
+    local PASS
+    PASS="$(openssl rand -base64 12 | tr -d '/+=' | head -c 12)"
+    echo "$GUSER:$PASS" | chpasswd || die "设置密码失败"
+    printf 'PASS=%s\n' "$PASS"
+    printf '✓ 已启用：%s（创建用户=%s）\n' "$GUSER" "$created"
+}
+
+cmd_passwd() {
+    need_root
+    id "$GUSER" >/dev/null 2>&1 || die "账户不存在，请先启用"
+    local PASS
+    PASS="$(openssl rand -base64 12 | tr -d '/+=' | head -c 12)"
+    echo "$GUSER:$PASS" | chpasswd || die "设置密码失败"
+    usermod -U "$GUSER" 2>/dev/null || true
+    printf 'PASS=%s\n' "$PASS"
+    echo "✓ 密码已重置"
+}
+
+cmd_disable() {
+    need_root
+    remove_block
+    sshd -t || die "移除配置后 sshd 校验失败，请检查"
+    reload_sshd || true
+    usermod -L "$GUSER" 2>/dev/null || true
+    echo "✓ 已停用（账户锁定，家目录文件保留）"
+}
+
+case "$CMD" in
+    status)  cmd_status ;;
+    enable)  cmd_enable ;;
+    passwd)  cmd_passwd ;;
+    disable) cmd_disable ;;
+    *)       echo "用法: et-guest {status [--json]|enable|disable|passwd}" >&2; exit 2 ;;
+esac

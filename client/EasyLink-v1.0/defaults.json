@@ -1,0 +1,10 @@
+{
+  "admit_url": "",
+  "network_name": "",
+  "peer": "",
+  "credential": "",
+  "ticket": "",
+  "mesh_ip": "",
+  "mesh_cidr": "",
+  "autostart": false
+}

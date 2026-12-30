@@ -1,0 +1,2698 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>[静态演示] EasyTier 访问控制</title>
+<style>
+:root{
+  --bg:#0d1117; --panel:#161b22; --panel2:#1c2128; --line:#30363d;
+  --fg:#e6edf3; --dim:#8b949e; --green:#3fb950; --red:#f85149;
+  --amber:#d29922; --blue:#58a6ff; --purple:#bc8cff;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);
+  font:14px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:24px 18px 60px}
+header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+h1{font-size:20px;margin:0;font-weight:600}
+h1 small{display:block;font-size:12px;color:var(--dim);font-weight:400;margin-top:4px;line-height:1.7}
+.mode-box{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);
+  border-radius:10px;padding:8px 12px}
+.mode-box label{font-size:13px;color:var(--dim);white-space:nowrap}
+select,input,button{font-family:inherit;font-size:13px}
+select,input{background:var(--panel2);border:1px solid var(--line);color:var(--fg);
+  border-radius:8px;padding:8px 10px;outline:none}
+select:focus,input:focus{border-color:var(--blue)}
+button{background:var(--panel2);border:1px solid var(--line);color:var(--fg);
+  border-radius:8px;padding:7px 13px;cursor:pointer;transition:.15s}
+button:hover{background:#262c36;border-color:#484f58}
+button:active{transform:scale(.98)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.btn-p{background:#238636;border-color:#2ea043;color:#fff}
+.btn-p:hover{background:#2ea043}
+.btn-d{background:#5c1f1f;border-color:#8b2c2c;color:#ffb3b3}
+.btn-d:hover{background:#7a2626}
+.btn-s{padding:4px 9px;font-size:12px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:20px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.stat .n{font-size:22px;font-weight:600;line-height:1.2}
+.stat .l{font-size:12px;color:var(--dim);margin-top:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;margin-bottom:18px;overflow:hidden}
+.card-h{display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:13px 16px;border-bottom:1px solid var(--line);background:var(--panel2);flex-wrap:wrap}
+.card-h h2{font-size:14px;margin:0;font-weight:600}
+.card-h .hint{font-size:12px;color:var(--dim);font-weight:400}
+.card-b{padding:14px 16px}
+.card-b.flat{padding:0}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;font-weight:500;color:var(--dim);font-size:12px;padding:8px 10px;
+  border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px;border-bottom:1px solid #21262d;vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tbody tr:hover td{background:#1a1f26}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px}
+.tag{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11.5px;font-weight:500}
+.tag-allow{background:#12331f;color:var(--green);border:1px solid #1f6f3a}
+.tag-deny{background:#3a1618;color:var(--red);border:1px solid #7d2626}
+.tag-off{background:#23262b;color:var(--dim);border:1px solid #3a3f46}
+.tag-local{background:#1c2d3f;color:var(--blue);border:1px solid #2a4a6b}
+.tag-lock{background:#2b2414;color:var(--amber);border:1px solid #6b5220}
+.tag-p{background:#231b3a;color:var(--purple);border:1px solid #4a3a75}
+.dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--green);
+  margin-right:6px;flex:0 0 auto}
+.node-row{display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:10px 0;border-bottom:1px solid #21262d}
+.node-row:last-child{border-bottom:none}
+.node-info{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0}
+.node-ip{font-family:ui-monospace,monospace;font-size:13px}
+.node-host{color:var(--dim);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;max-width:220px}
+.node-lat{font-size:11.5px;color:var(--dim);background:#1c2128;padding:2px 7px;border-radius:5px}
+.ops{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.ops button[disabled]{opacity:.45;cursor:not-allowed}
+form.add{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;align-items:end}
+.field{display:flex;flex-direction:column;gap:5px;min-width:0}
+.field label{font-size:12px;color:var(--dim)}
+.field input,.field select{width:100%}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.chips button{padding:5px 10px;font-size:11.5px;border-radius:20px}
+.chips button.on{background:#1f6feb;border-color:#388bfd;color:#fff}
+.ttl-row{display:flex;gap:6px;flex-wrap:wrap}
+.ttl-row button{padding:6px 10px;font-size:12px;border-radius:7px}
+.ttl-row button.on{background:#1f6feb;border-color:#388bfd;color:#fff}
+.empty{text-align:center;color:var(--dim);padding:26px 12px;font-size:13px}
+.foot{margin-top:26px;font-size:12px;color:var(--dim);line-height:1.95;
+  background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+.foot b{color:var(--fg);font-weight:500}
+.foot code{background:#1c2128;padding:1px 5px;border-radius:4px;font-size:11.5px}
+.foot .lvl{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:12px}
+.foot .lv{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:11px 13px}
+.foot .lv h4{margin:0 0 6px;font-size:12.5px;color:var(--fg);font-weight:600}
+.toast{position:fixed;right:20px;bottom:20px;background:#1f6feb;color:#fff;padding:11px 18px;
+  border-radius:9px;font-size:13px;opacity:0;transform:translateY(10px);transition:.25s;
+  pointer-events:none;z-index:200;max-width:70vw}
+.toast.show{opacity:1;transform:translateY(0)}
+.toast.err{background:#8b2c2c}
+.modal{position:fixed;inset:0;background:#000b;display:none;align-items:center;
+  justify-content:center;z-index:100;padding:20px}
+.modal.show{display:flex}
+.modal-box{background:var(--panel);border:1px solid var(--line);border-radius:12px;
+  padding:20px;width:100%;max-width:400px;box-shadow:0 20px 60px #000a}
+.modal-box h3{margin:0 0 4px;font-size:16px}
+.modal-box p.s{margin:0 0 16px;font-size:12px;color:var(--dim);line-height:1.7}
+.modal-box .field{margin-bottom:12px}
+.modal-ops{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
+.pwbox{background:#12261a;border:1px solid #1f6f3a;border-radius:9px;padding:12px 14px;
+  margin-top:12px;font-size:13px;word-break:break-all}
+.pwbox code{color:var(--green);font-size:15px;font-family:ui-monospace,monospace}
+@media(max-width:760px){
+  .stats{grid-template-columns:repeat(2,1fr)}
+  table{font-size:12px} td,th{padding:7px 6px}
+  .node-row{flex-direction:column;align-items:flex-start}
+  .node-host{max-width:100%}
+}
+
+/* ===== 目录导航 / 三层信息架构 ===== */
+.wrap.layout{max-width:1440px;display:flex;gap:26px;align-items:flex-start;padding:0 18px 60px}
+.sidebar{width:238px;flex:0 0 238px;position:sticky;top:0;height:100vh;overflow-y:auto;
+  padding:22px 0;border-right:1px solid var(--line)}
+.main{flex:1;min-width:0;padding:22px 0}
+.brand{padding:0 12px 16px;border-bottom:1px solid var(--line);margin-bottom:8px}
+.brand b{display:block;font-size:15px;font-weight:600;letter-spacing:.02em}
+.brand small{display:block;color:var(--dim);font-size:11.5px;margin-top:6px;line-height:1.7}
+.nav-cap{font-size:10.5px;color:var(--dim);letter-spacing:.12em;padding:14px 12px 5px}
+.nav-item{display:flex;align-items:flex-start;gap:10px;padding:9px 11px;margin:2px 0;
+  border-radius:9px;cursor:pointer;color:var(--fg);text-decoration:none;
+  border:1px solid transparent;transition:.15s}
+.nav-item:hover{background:var(--panel2);text-decoration:none}
+.nav-item.active{background:#14263d;border-color:#2a4a6b}
+.nav-item .ico{width:23px;height:23px;flex:0 0 23px;border-radius:7px;background:var(--panel2);
+  display:flex;align-items:center;justify-content:center;font-size:12px;
+  color:var(--blue);font-weight:600}
+.nav-item.active .ico{background:#1f6feb;color:#fff}
+.nav-item b{display:block;font-size:13px;font-weight:500;line-height:1.45}
+.nav-item small{display:block;font-size:11px;color:var(--dim);line-height:1.55;margin-top:1px}
+.side-foot{margin-top:20px;padding:12px;border-top:1px solid var(--line);
+  font-size:11px;color:var(--dim);line-height:1.8}
+.page-head{position:relative;margin-bottom:20px;padding:0 96px 16px 0;border-bottom:1px solid var(--line)}
+.crumb{font-size:11.5px;color:var(--dim);margin-bottom:7px}
+.crumb .layer{display:inline-block;background:#14263d;border:1px solid #2a4a6b;
+  color:var(--blue);padding:1px 9px;border-radius:20px;margin-right:8px;font-size:11px}
+.page-head h2{font-size:20px;margin:0 0 5px;font-weight:600}
+.page-head p{margin:0;font-size:12.5px;color:var(--dim);line-height:1.75}
+.mode-badge{position:absolute;right:0;top:2px;font-size:11.5px;padding:5px 11px;
+  border-radius:20px;color:var(--fg);white-space:nowrap}
+.quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(196px,1fr));gap:10px}
+.quick button{text-align:left;padding:12px 14px;line-height:1.5}
+.quick button b{display:block;font-size:13px;font-weight:500}
+.quick button small{display:block;color:var(--dim);font-size:11.5px;margin-top:2px}
+.quick button:hover{border-color:var(--blue)}
+
+/* ===== v3：批准弹窗（iframe）/ 服务清单 / 设备勾选 ===== */
+.modal.wide .modal-box{max-width:760px;padding:0;overflow:hidden}
+.modal.wide iframe{display:block;width:100%;height:560px;border:0;background:var(--panel)}
+.svc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:9px;margin-top:10px}
+.svc-pick{display:flex;align-items:flex-start;gap:9px;background:var(--panel2);
+  border:1px solid var(--line);border-radius:9px;padding:10px 12px;cursor:pointer;transition:.15s}
+.svc-pick:hover{border-color:var(--blue)}
+.svc-pick.on{background:#12331f;border-color:var(--green)}
+.svc-pick input{margin-top:3px;accent-color:var(--green);flex:0 0 auto}
+.svc-pick b{display:block;font-size:13px;font-weight:500;line-height:1.4}
+.svc-pick small{display:block;color:var(--dim);font-size:11.5px;margin-top:3px;line-height:1.5}
+.svc-warn{color:var(--amber)}
+/* 服务发现预览：一行一个端口，勾选后才加入清单 */
+.cand{display:flex;align-items:center;gap:10px;padding:9px 12px;
+  border-bottom:1px solid var(--line);font-size:12.5px}
+.cand:last-child{border-bottom:0}
+.cand:hover{background:var(--panel2)}
+.cand>input[type=checkbox]{accent-color:var(--green);flex:0 0 auto}
+.cand .p{font-family:ui-monospace,monospace;font-size:13px;min-width:58px;color:var(--fg)}
+.cand .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cand .h{color:var(--dim);font-family:ui-monospace,monospace;font-size:11.5px;min-width:120px}
+.tag-r{color:var(--amber)}
+.dev-row{border-bottom:1px solid #21262d;padding:14px 16px}
+.dev-row:last-child{border-bottom:none}
+.dev-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between}
+.dev-title{display:flex;align-items:center;gap:9px;flex-wrap:wrap;min-width:0}
+.dev-title b{font-size:13.5px;font-weight:600}
+.dev-sub{font-size:11.5px;color:var(--dim);margin-top:4px;line-height:1.7}
+.dev-note{margin-top:10px;font-size:12px;color:var(--dim);line-height:1.8}
+.ticket{background:#12261a;border:1px solid #1f6f3a;border-radius:9px;
+  padding:10px 14px;margin:12px 16px 0;font-size:12.5px;line-height:1.8}
+.ticket b{color:var(--green)}
+.warnbox{background:#2b2414;border:1px solid #6b5220;border-radius:9px;
+  padding:12px 14px;font-size:12px;line-height:1.9;color:var(--fg);margin-top:12px}
+.warnbox b{color:var(--amber)}
+.secret-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 16px;
+  border-bottom:1px solid #21262d}
+.secret-row:last-child{border-bottom:none}
+.secret-row .k{min-width:160px;font-size:12.5px;color:var(--dim)}
+.secret-row .v{font-family:ui-monospace,monospace;font-size:13px}
+@media(max-width:900px){
+  .wrap.layout{flex-direction:column;gap:0;padding:0 14px 60px}
+  .sidebar{position:static;width:100%;flex:none;height:auto;display:flex;gap:5px;
+    overflow-x:auto;padding:12px 0;border-right:none;border-bottom:1px solid var(--line)}
+  .brand,.nav-cap,.side-foot{display:none}
+  .nav-item{flex:0 0 auto;margin:0;padding:7px 11px}
+  .nav-item small{display:none}
+  .nav-item b{font-size:12px}
+  .main{padding:18px 0;width:100%}
+  .page-head{padding-right:0}
+  .mode-badge{position:static;margin-top:10px}
+}
+
+/* 一键安装证书 */
+.setup-list{display:flex;flex-direction:column;gap:8px;margin-top:4px}
+.setup-item{display:flex;align-items:flex-start;gap:11px;padding:11px 13px;
+  background:var(--panel2);border:1px solid var(--line);border-radius:9px}
+.setup-item:hover{border-color:#484f58}
+.setup-item input{margin-top:2px;flex:none}
+.setup-item .si-main{flex:1;min-width:0}
+.setup-item .si-name{font-size:13.5px;color:var(--fg)}
+.setup-item .si-sub{font-size:11.5px;color:var(--dim);margin-top:3px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.setup-item .si-state{flex:none;font-size:11.5px;padding:2px 8px;border-radius:5px;
+  background:#23262b;color:var(--dim);border:1px solid #3a3f46;white-space:nowrap}
+.setup-item .si-state.ok{background:#12331f;color:var(--green);border-color:#1f6f3a}
+.setup-item .si-state.warn{background:#3a2a12;color:#d29922;border-color:#7a5218}
+.setup-steps{display:flex;flex-direction:column;gap:9px;margin:10px 0 4px}
+.setup-step{display:flex;align-items:flex-start;gap:10px;font-size:13px;color:var(--fg)}
+.setup-step b{flex:none;width:20px;height:20px;line-height:20px;text-align:center;
+  border-radius:50%;background:#21262d;border:1px solid var(--line);
+  font-size:11.5px;font-weight:500;color:var(--dim)}
+.setup-step span{padding-top:1px;color:var(--dim)}
+</style>
+</head>
+<body>
+<div class="wrap layout">
+
+<aside class="sidebar">
+  <div class="brand">
+    <b>EasyTier 访问控制</b>
+    <small>一台设备要碰到你的服务，必须依次通过下面三关</small>
+  </div>
+
+  <div class="nav-cap">工作台</div>
+  <a class="nav-item" data-go="overview" href="#overview"><span class="ico">◉</span><span class="nav-t"><b>总览</b><small>状态 · 在线设备 · 快捷入口</small></span></a>
+  <a class="nav-item" data-go="links" href="#links"><span class="ico">◎</span><span class="nav-t"><b>地址与证书</b><small>服务网址 · 根证书下载</small></span></a>
+  <a class="nav-item" data-go="setup" href="#setup"><span class="ico">⬇</span><span class="nav-t"><b>一键安装</b><small>勾选站点 · 生成安装脚本</small></span></a>
+  <a class="nav-item" data-go="audit" href="#audit"><span class="ico">≡</span><span class="nav-t"><b>操作日志</b><small>谁在什么时候改了什么</small></span></a>
+
+  <div class="nav-cap">权限模型 · 三层</div>
+  <a class="nav-item" data-go="admit" href="#admit"><span class="ico">①</span><span class="nav-t"><b>入网准入</b><small>审批申请 · 一次性配好权限</small></span></a>
+  <a class="nav-item" data-go="devices" href="#devices"><span class="ico">②</span><span class="nav-t"><b>设备与服务</b><small>已批准改权限 · 勾选才放行</small></span></a>
+  <a class="nav-item" data-go="rules" href="#rules"><span class="ico">③</span><span class="nav-t"><b>高级端口规则</b><small>手工 IP + 端口规则</small></span></a>
+  <a class="nav-item" data-go="guest" href="#guest"><span class="ico">④</span><span class="nav-t"><b>账户权限</b><small>能拿到什么系统权限</small></span></a>
+
+  <div class="nav-cap">系统</div>
+  <a class="nav-item" data-go="system" href="#system"><span class="ico">⚙</span><span class="nav-t"><b>设置与原理</b><small>模式 · 密码 · 权限说明</small></span></a>
+
+  <div class="side-foot">
+    改完立即生效，不重启组网。<br>
+    保护名单优先级最高，是失联时的救援通道。
+  </div>
+</aside>
+<main class="main">
+  <div class="page-head">
+    <div class="crumb"><span class="layer" id="crumb-layer">工作台</span>EasyTier 访问控制</div>
+    <h2 id="page-title">总览</h2>
+    <p id="page-desc"></p>
+    <button class="mode-badge" id="mode-badge" data-go="system">当前模式：读取中…</button>
+  </div>
+
+  <div class="stats" data-group="overview">
+    <div class="stat"><div class="n" id="s-nodes">-</div><div class="l">在线设备</div></div>
+    <div class="stat"><div class="n" id="s-rules">-</div><div class="l">规则总数</div></div>
+    <div class="stat"><div class="n" id="s-active">-</div><div class="l">当前生效</div></div>
+    <div class="stat"><div class="n" id="s-deny" style="color:var(--red)">-</div><div class="l">被禁止</div></div>
+    <div class="stat"><div class="n" id="s-exp" style="color:var(--amber)">-</div><div class="l">本机暴露端口</div></div>
+  </div>
+
+  <div class="card" data-group="overview">
+    <div class="card-h"><h2>快捷操作</h2><span class="hint">按你要做的事，直接进入对应层级</span></div>
+    <div class="card-b quick">
+      <button data-go="admit"><b>① 审批入网申请</b><small>同意 / 拒绝 / 签发通行证</small></button>
+      <button data-go="rules"><b>② 添加端口规则</b><small>放行或禁止某个 IP 的端口</small></button>
+      <button data-go="guest"><b>③ 访客与保护名单</b><small>SFTP 账户、救援 IP</small></button>
+      <button data-go="links"><b>地址与证书</b><small>服务网址、下载根证书</small></button>
+      <button data-go="audit"><b>操作日志</b><small>最近的变更记录</small></button>
+      <button data-go="system"><b>全局模式 / 改密码</b><small>黑白名单、登录凭据</small></button>
+    </div>
+  </div>
+
+  <div class="card" data-group="overview">
+    <div class="card-h">
+      <h2>在线设备</h2>
+      <span class="hint">🔒 标记的是保护对象，永远不能封禁</span>
+    </div>
+    <div class="card-b" id="nodes"><div class="empty">加载中…</div></div>
+  </div>
+
+  <div class="card" data-group="admit">
+    <div class="card-h">
+      <h2>发给设备的信息 · 一键复制</h2>
+      <span class="hint">访客只发「接入 JSON」；主密码只给自己信任的固定设备</span>
+    </div>
+    <div class="card-b flat" id="join-box"></div>
+  </div>
+
+  <div class="card" data-group="admit">
+    <div class="card-h">
+      <h2>准入审批</h2>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <span class="hint">点「同意」弹出配置面板：端口、组网 IP（自动可改）、有效期一次选好；不勾选 = 全端口拒绝。批准后要改权限去「② 设备与服务 → 已批准准入」</span>
+        <button class="btn-s" id="btn-resend" title="复制一份新的访客接入 JSON 发给对方，让他重新申请">重新发接入信息</button>
+        <select id="admit-ttl" style="padding:5px 8px" title="弹窗里的默认有效期，打开后仍可改成任意小时数">
+          <option value="1">默认 1 小时</option>
+          <option value="24" selected>默认 1 天（24 小时）</option>
+          <option value="720">默认 30 天</option>
+          <option value="4320">默认半年</option>
+          <option value="8760">默认 1 年</option>
+        </select>
+      </div>
+    </div>
+    <div class="card-b flat">
+      <table>
+        <thead><tr>
+          <th>申请人</th><th>来源 IP</th><th>主机名</th><th>申请时间</th>
+          <th>等待剩余</th><th style="text-align:right">操作</th>
+        </tr></thead>
+        <tbody id="pending"><tr><td colspan="6"><div class="empty">加载中…</div></td></tr></tbody>
+      </table>
+      <div id="expired-hint" style="padding:2px 16px 10px;font-size:12px;line-height:1.7"></div>
+      <div id="bans" style="padding:0 16px 12px"></div>
+    </div>
+  </div>
+
+  <div class="card" data-group="admit">
+    <div class="card-h">
+      <h2>通行证（凭据）</h2>
+      <span class="hint">谁在持有、什么时候到期、点一下吊销</span>
+    </div>
+    <div class="card-b flat">
+      <table>
+        <thead><tr>
+          <th>申请人</th><th>凭据 ID</th><th>剩余有效期</th><th>分组</th>
+          <th style="text-align:right">操作</th>
+        </tr></thead>
+        <tbody id="creds"><tr><td colspan="5"><div class="empty">加载中…</div></td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card" data-group="devices">
+    <div class="card-h">
+      <h2>我的服务清单</h2>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <span class="hint">批准弹窗里勾的就是这些；没勾 = 一个端口都不放行</span>
+        <button class="btn-p btn-s" id="btn-discover" title="先弹出预览，勾中哪些才加哪些">从本机监听端口生成</button>
+      </div>
+    </div>
+    <div class="card-b flat">
+      <table>
+        <thead><tr><th>服务名称</th><th>端口</th><th>来源</th><th>状态</th>
+          <th style="text-align:right">操作</th></tr></thead>
+        <tbody id="services"><tr><td colspan="5"><div class="empty">加载中…</div></td></tr></tbody>
+      </table>
+      <div style="padding:12px 16px;border-top:1px solid var(--line)">
+        <form class="add" id="form-service" style="grid-template-columns:1.2fr 1fr 1.4fr auto">
+          <div class="field"><label>服务名称</label><input id="svc-name" placeholder="如：文件服务"></div>
+          <div class="field"><label>端口（逗号分隔）</label><input id="svc-ports" placeholder="8791,8080,8081"></div>
+          <div class="field"><label>备注</label><input id="svc-note" placeholder="选填"></div>
+          <div class="field"><label>&nbsp;</label><button type="submit">加入清单</button></div>
+        </form>
+        <div style="font-size:11.5px;color:var(--dim);margin-top:8px;line-height:1.7">
+          点「从本机监听端口生成」会先弹出预览，勾中哪些才加哪些；绑定在组网 IP 上的端口
+          （如 8791）也会扫到。<b>扫不到就直接在这里写端口</b>——服务还没启动、走端口转发、
+          或只想先登记，都可以手填，例如 8791。橙色「系统类」端口不建议勾给访客。
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" data-group="devices">
+    <div class="card-h">
+      <h2>已批准准入 · 改权限</h2>
+      <span class="hint">已批准过的申请都在这里，勾选即时生效；批准之后不再需要重新走审批</span>
+    </div>
+    <div class="card-b flat" id="approved"><div class="empty">加载中…</div></div>
+    <div style="padding:10px 16px;border-top:1px solid var(--line);font-size:11.5px;color:var(--dim);line-height:1.8">
+      这张表以<b>准入服务里状态为「已批准」的申请单</b>为准，所以即使当初批准时没拿到组网 IP
+      （设备没进下面那张表），也能在这里找到它、补勾权限。<br>
+      「未分配组网 IP」的行无法按 IP 授权：请吊销后让对方重新申请，或先修好
+      <span class="mono">--mesh-cidr</span> 再批准一次。
+    </div>
+  </div>
+
+  <div class="card" data-group="devices">
+    <div class="card-h">
+      <h2>已准入设备 · 勾选放行</h2>
+      <span class="hint">批准后自动进入这里；随时可改勾选，改完立即生效</span>
+    </div>
+    <div class="card-b flat" id="devices"><div class="empty">加载中…</div></div>
+  </div>
+
+  <div class="card" data-group="devices">
+    <div class="card-h"><h2>默认策略</h2><span class="hint">这条不会因为切换全局模式而改变</span></div>
+    <div class="card-b">
+      <div class="warnbox">
+        <b>没勾选任何服务 = 这台设备所有端口都不可访问。</b><br>
+        批准只代表「允许进组网」，不代表「允许碰服务」。每台已准入设备在防火墙里都有一条强制拒绝，
+        只有管理员勾选的服务端口才会放行；组网 IP 由服务端自动分配并发给客户端，
+        通行证到期或被吊销后，地址与授权一起自动回收。<br>
+        保护名单里的地址始终全端口放行 —— <b>不要把访客加进保护名单</b>。
+      </div>
+    </div>
+  </div>
+
+  <div class="card" data-group="rules">
+    <div class="card-h">
+      <h2>规则列表</h2>
+      <div style="display:flex;gap:8px">
+        <input id="search" placeholder="搜索 IP 或备注" style="width:160px">
+        <button class="btn-d btn-s" id="btn-clear">清空全部</button>
+      </div>
+    </div>
+    <div class="card-b flat">
+      <table>
+        <thead><tr>
+          <th>IP 地址</th><th>动作</th><th>可访问范围</th><th>备注</th>
+          <th>剩余有效期</th><th>状态</th><th style="text-align:right">操作</th>
+        </tr></thead>
+        <tbody id="rules"><tr><td colspan="7"><div class="empty">加载中…</div></td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card" data-group="rules">
+    <div class="card-h">
+      <h2>新增规则</h2>
+      <span class="hint">日常授权请用「设备与服务」勾选；这里只做精细的手工规则</span>
+    </div>
+    <div class="card-b">
+      <form class="add" id="form-add">
+        <div class="field">
+          <label>设备 / IP 地址（自动带出，不用手输）</label>
+          <select id="ip"></select>
+        </div>
+        <div class="field">
+          <label>动作</label>
+          <select id="action">
+            <option value="allow">允许访问</option>
+            <option value="deny">禁止访问</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>可访问范围</label>
+          <select id="scope">
+            <option value="only">仅指定端口</option>
+            <option value="all">全部端口</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>端口（逗号分隔）</label>
+          <input id="ports" placeholder="8223,8080">
+        </div>
+        <div class="field">
+          <label>备注</label>
+          <input id="note" placeholder="如：客户张三 / 临时测试">
+        </div>
+        <div class="field">
+          <label>有效期</label>
+          <div class="ttl-row" id="ttl-row">
+            <button type="button" data-ttl="3600">1 小时</button>
+            <button type="button" data-ttl="86400">1 天</button>
+            <button type="button" data-ttl="604800">7 天</button>
+            <button type="button" data-ttl="2592000">30 天</button>
+            <button type="button" data-ttl="" class="on">永久</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>&nbsp;</label>
+          <button type="submit" class="btn-p">添加</button>
+        </div>
+      </form>
+      <div class="chips" id="presets"></div>
+    </div>
+  </div>
+
+  <div class="card" data-group="guest">
+    <div class="card-h">
+      <h2>访客文件访问（SFTP）</h2>
+      <span class="hint">只给传文件的能力，不给 shell、不给 sudo</span>
+    </div>
+    <div class="card-b" id="guest"><div class="empty">加载中…</div></div>
+  </div>
+
+  <div class="card" data-group="rules">
+    <div class="card-h">
+      <h2>本机暴露面</h2>
+      <span class="hint">这些端口正在组网网卡上监听，访客能不能碰由上面的规则决定</span>
+    </div>
+    <div class="card-b flat">
+      <table>
+        <thead><tr><th>端口</th><th>监听地址</th><th>进程</th><th>对「未授权访客」</th></tr></thead>
+        <tbody id="exposure"><tr><td colspan="4"><div class="empty">加载中…</div></td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card" data-group="guest">
+    <div class="card-h">
+      <h2>保护名单</h2>
+      <span class="hint">名单内的 IP 永远全端口放行，且无法被设为禁止</span>
+    </div>
+    <div class="card-b flat">
+      <table>
+        <thead><tr><th>IP 地址</th><th>来源</th><th>说明</th><th style="text-align:right">操作</th></tr></thead>
+        <tbody id="protected"></tbody>
+      </table>
+      <div style="padding:12px 16px;border-top:1px solid var(--line)">
+        <form class="add" id="form-prot" style="grid-template-columns:1fr 1fr auto">
+          <div class="field"><label>手动添加保护 IP</label><input id="prot-ip" placeholder="例如 10.0.0.8"></div>
+          <div class="field"><label>备注</label><input id="prot-note" placeholder="如：我的笔记本"></div>
+          <div class="field"><label>&nbsp;</label><button type="submit">加入</button></div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" data-group="links">
+    <div class="card-h">
+      <h2>地址备忘</h2>
+      <span class="hint">点一下直接打开 · 仅在组网内可用</span>
+    </div>
+    <div class="card-b flat" id="links"><div class="empty">加载中…</div></div>
+  </div>
+
+  <div class="card" data-group="setup">
+    <div class="card-h">
+      <h2>一键安装证书</h2>
+      <span class="hint">勾选要信任的站点 · 脚本按勾选动态生成</span>
+    </div>
+    <div class="card-b">
+      <p class="note" style="margin-top:0">
+        组网里的 HTTPS 站点用的是自签证书，新设备不装证书就会提示「不安全」。
+        这里按<b>服务</b>勾选：只安装被勾选站点的证书，未勾选的站点依然不被信任。
+        <br>
+        <span style="color:var(--dim)">
+          原理：每个服务由<b>独立子 CA</b> 签发，客户端只装被批准服务的子 CA。
+          TLS 的信任锚点是签发者，所以没装子 CA 的站点链是断的 —— 这才是「选择性信任」。
+        </span>
+      </p>
+
+      <div class="row" style="gap:10px;flex-wrap:wrap;margin-bottom:12px">
+        <label style="font-size:13px;color:var(--dim);display:flex;align-items:center;gap:7px">
+          <input type="checkbox" id="setup-mode-full"> 全量模式（装根 CA，信任组网内所有 HTTPS 站点）
+        </label>
+      </div>
+
+      <div id="setup-list" class="setup-list"><div class="empty">加载中…</div></div>
+
+      <div class="row" style="gap:10px;flex-wrap:wrap;margin-top:14px">
+        <button class="btn-p" id="setup-issue">为勾选的服务签发证书</button>
+        <button id="setup-dl-ps1">下载安装脚本 (.ps1)</button>
+        <button id="setup-dl-bat">下载启动器 (.bat)</button>
+        <button id="setup-dl-root">下载根 CA</button>
+      </div>
+      <p class="note" id="setup-msg" style="min-height:18px"></p>
+    </div>
+  </div>
+
+  <div class="card" data-group="setup">
+    <div class="card-h">
+      <h2>在客户机上执行</h2>
+      <span class="hint">把脚本给新设备，双击即可</span>
+    </div>
+    <div class="card-b">
+      <p class="note" style="margin-top:0">
+        下载到的两个文件放在同一目录，<b>右键 .bat → 以管理员身份运行</b>。
+        脚本会自动下载勾选服务的证书并导入「受信任的根证书颁发机构」，
+        装完完全退出浏览器再打开即可。
+      </p>
+      <div class="setup-steps">
+        <div class="setup-step"><b>1</b><span>在客户机连上组网（能打开本页面就说明已连上）</span></div>
+        <div class="setup-step"><b>2</b><span>把 .ps1 和 .bat 放到同一个文件夹</span></div>
+        <div class="setup-step"><b>3</b><span>右键 .bat，选择「以管理员身份运行」</span></div>
+        <div class="setup-step"><b>4</b><span>看到「完成」后，完全退出浏览器再重新打开</span></div>
+      </div>
+      <p class="note">
+        也可以用易联客户端：批准入网后点主界面的<b>「安装证书」</b>，
+        它会按你的批准范围自动拉取并安装，不用手动传文件。
+      </p>
+    </div>
+  </div>
+
+  <div class="card" data-group="audit">
+    <div class="card-h"><h2>操作日志</h2><span class="hint">最近 20 条</span></div>
+    <div class="card-b flat">
+      <table>
+        <thead><tr><th>时间</th><th>操作者</th><th>动作</th><th>详情</th></tr></thead>
+        <tbody id="audit"><tr><td colspan="4"><div class="empty">暂无记录</div></td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="foot" data-group="system">
+    <b>权限是怎么分层的</b>——一个访客要「碰到」你服务器上的东西，必须同时过三关：
+    <div class="lvl">
+      <div class="lv">
+        <h4>① 能不能进组网</h4>
+        EasyTier 的凭证（credential）决定。<b style="color:var(--green)">安全模式已开启</b>，
+        访客不用知道主密码，只拿一张会过期的通行证。<br>
+        <span style="color:var(--dim)">实测：凭据入网 ✓ · 到期自动踢出 ✓ · 随时可吊销 ✓</span>
+      </div>
+      <div class="lv">
+        <h4>② 进来后能访问哪些端口</h4>
+        在「设备与服务」里维护服务清单，批准时或之后勾选。
+        <b style="color:var(--green)">没勾选 = 全部端口拒绝</b>，组网 IP 由服务端自动分配。
+      </div>
+      <div class="lv">
+        <h4>③ 能拿到什么权限</h4>
+        由 Linux 账户决定。访客账户 <code>etguest</code>：没有 shell、不在 sudo 组、根目录被 chroot 锁死，只能在自己的目录里传文件。
+      </div>
+    </div>
+    <div style="margin-top:12px">
+      <b>关于 root</b>：root 是操作系统里的概念，网络层无法「给」也无法「收回」。能做的只有两件事 ——
+      <b>不给他能提权的入口</b>（不开放 SSH 的 root 登录、访客账户不在 sudo 组）、
+      <b>不给他人能碰到的服务</b>（用规则把 22 端口关掉）。本页面做的就是这两件事。
+    </div>
+    <div style="margin-top:12px">
+      <b>救援通道</b>：保护名单里的 IP 优先级最高，任何模式、任何规则都挡不住它；名单会自动收录「最近登录过本面板的 IP」。
+      万一真的失联，腾讯云控制台的 WebShell 是最后的带外通道。
+    </div>
+  </div>
+
+  <div class="card" data-group="system">
+    <div class="card-h">
+      <h2>网络主密码（只给自己用）</h2>
+      <span class="hint">固定设备用「网络名 + 主密码」连；访客永远拿不到它</span>
+    </div>
+    <div class="card-b flat" id="secret-box"></div>
+    <div class="card-b" style="border-top:1px solid var(--line)">
+      <div class="warnbox">
+        <b>改主密码会让你自己的固定设备全部掉线。</b><br>
+        所有用「网络名 + 主密码」连接的设备都必须同步改成新密码，否则连不回来；
+        临时访客用的是独立通行证，不受影响。<br>
+        改之前请确认<b>云控制台 WebShell 可用</b>（带外通道）。「仅保存配置」不会重启，
+        需要你自己在 WebShell 里 <code>systemctl restart easytier</code> 才生效；
+        「保存并重启」会延迟 8 秒重启，组网会短暂中断。每次改动都会自动备份原配置。
+      </div>
+      <form class="add" id="form-secret" style="grid-template-columns:1fr 1fr auto;margin-top:12px">
+        <div class="field"><label>新主密码（8~128 位）</label>
+          <input id="ns-new" type="password" autocomplete="new-password"></div>
+        <div class="field"><label>再输一次</label>
+          <input id="ns-new2" type="password" autocomplete="new-password"></div>
+        <div class="field"><label>&nbsp;</label>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button type="button" id="ns-save">仅保存配置</button>
+            <button type="button" class="btn-d" id="ns-restart">保存并重启生效</button>
+          </div>
+        </div>
+      </form>
+      <label style="display:block;margin-top:10px;font-size:12px;color:var(--dim);line-height:1.8">
+        <input type="checkbox" id="ns-confirm" style="accent-color:var(--amber)">
+        我已确认：所有固定设备都要改成新密码，并且云控制台 WebShell 可用
+      </label>
+    </div>
+  </div>
+
+  <div class="card" data-group="system">
+    <div class="card-h"><h2>全局模式与登录</h2><span class="hint">只管未登记设备；访客永远默认拒绝</span></div>
+    <div class="card-b">
+      <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+        <div class="mode-box">
+          <label>访问模式</label>
+          <select id="mode">
+            <option value="whitelist">默认拒绝（推荐，只放列表）</option>
+            <option value="blacklist">默认放行（仅限纯自用内网）</option>
+          </select>
+        </div>
+        <button id="btn-pwd">修改登录密码</button>
+      </div>
+      <p style="margin:13px 0 0;font-size:12px;color:var(--dim);line-height:1.9">
+        这个开关<b style="color:var(--fg)">只影响未登记设备</b>（通常是你自己用主密码连的固定设备）：<br>
+        <b style="color:var(--fg)">默认放行</b>：未登记设备按系统默认处理，只拦截列表里标记「禁止」的 IP。<br>
+        <b style="color:var(--fg)">默认拒绝</b>：未登记设备一律拦截，只放行列表里标记「允许」的 IP。<br>
+        <b style="color:var(--green)">无论切到哪一档，已准入的访客设备都遵循「勾选才放行」</b>，
+        没勾服务就一个端口都碰不到；保护名单里的 IP 始终全端口放行。
+      </p>
+    </div>
+  </div>
+</main>
+</div>
+
+<div class="modal" id="pwd-modal">
+  <div class="modal-box">
+    <h3>修改登录密码</h3>
+    <p class="s">改完立即生效，需要用新密码重新登录</p>
+    <div class="field"><label>当前密码</label><input type="password" id="pwd-old" autocomplete="current-password"></div>
+    <div class="field"><label>新密码（至少 8 位）</label><input type="password" id="pwd-new" autocomplete="new-password"></div>
+    <div class="field"><label>确认新密码</label><input type="password" id="pwd-new2" autocomplete="new-password"></div>
+    <div class="modal-ops"><button id="pwd-cancel">取消</button><button class="btn-p" id="pwd-ok">确认修改</button></div>
+  </div>
+</div>
+
+<div class="modal wide" id="approve-modal">
+  <div class="modal-box">
+    <iframe id="approve-frame" src="about:blank" title="准入配置面板"></iframe>
+  </div>
+</div>
+
+<div class="modal wide" id="discover-modal">
+  <div class="modal-box" style="padding:20px;max-height:86vh;overflow:auto">
+    <h3>从本机监听端口生成服务清单</h3>
+    <p class="s">下面是服务器当前正在监听的端口，包含只绑定在组网 IP 上的（例如 8791）。
+      默认勾选「还没登记、非系统类、非仅本机」的端口；<b>只有勾中的才会加入清单</b>，
+      加入后也不会自动放行给任何设备，仍要在批准时再勾一次。</p>
+    <div id="disc-list" style="max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:8px;margin:10px 0"></div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px">
+      <input id="disc-custom" placeholder="扫不到就在这里直接填端口，如 8791 或 8791,9000" style="flex:1;min-width:230px">
+      <button class="btn-s" id="disc-add-custom">加到预览</button>
+    </div>
+    <div class="modal-ops">
+      <span id="disc-count" class="hint" style="margin-right:auto"></span>
+      <button class="btn-s" id="disc-cancel">取消</button>
+      <button class="btn-p" id="disc-ok">加入所选</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="rule-modal">
+  <div class="modal-box">
+    <h3 id="rm-title">修改规则</h3>
+    <p class="s" id="rm-ip" style="font-family:ui-monospace,monospace"></p>
+    <div class="field"><label>动作</label>
+      <select id="rm-action"><option value="allow">允许访问</option><option value="deny">禁止访问</option></select>
+    </div>
+    <div class="field"><label>可访问范围</label>
+      <select id="rm-scope"><option value="only">仅指定端口</option><option value="all">全部端口</option></select>
+    </div>
+    <div class="field"><label>端口（逗号分隔）</label><input id="rm-ports" placeholder="8223,8080"></div>
+    <div class="field"><label>备注</label><input id="rm-note"></div>
+    <div class="field"><label>有效期（小时，留空=永久）</label><input id="rm-ttl" placeholder="留空表示永久"></div>
+    <div class="modal-ops"><button id="rm-cancel">取消</button><button class="btn-p" id="rm-ok">保存</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---- mock backend (demo only) ---- */
+/* EasyTier Node · 静态演示用的假后端（仅用于 GitHub Pages 展示，不含任何真实数据）
+ * 拦截 fetch，用内置的虚构数据回答面板 / 准入页的接口调用；所有写操作只改内存里的演示状态。 */
+(function () {
+  'use strict';
+  var T0 = Math.floor(Date.now() / 1000);
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function nid() { return 'demo' + Math.random().toString(16).slice(2, 8); }
+
+  var SERVICES = [
+    { id: 'svc-ssh',   name: 'SSH / SFTP',     ports: [22],   note: '系统管理',            origin: 'discover', enabled: true,  risky: true  },
+    { id: 'svc-panel', name: '访问控制面板',   ports: [8899], note: 'et-acl 面板',         origin: 'manual',   enabled: true,  risky: true  },
+    { id: 'svc-dash',  name: '数据看板',       ports: [8791], note: 'HTTPS · 已签发子 CA', origin: 'manual',   enabled: true,  risky: false },
+    { id: 'svc-docs',  name: '团队文档站',     ports: [3000], note: 'HTTPS',              origin: 'discover', enabled: true,  risky: false },
+    { id: 'svc-git',   name: '代码仓库',       ports: [8443], note: 'HTTPS',              origin: 'discover', enabled: true,  risky: false },
+    { id: 'svc-www',   name: '静态站点',       ports: [8080], note: 'HTTP',               origin: 'discover', enabled: true,  risky: false }
+  ];
+
+  var S = {
+    mode: 'whitelist',
+    self_ip: '10.10.10.1',
+    panel_port: 8899,
+    panel_scheme: 'http',
+    public_ip: '203.0.113.10',
+    iface: 'tun0',
+    max_ports: 15,
+    default_deny_guests: true,
+    services: clone(SERVICES),
+    grants: { '10.10.10.21': ['svc-dash'], '10.10.10.22': ['svc-docs', 'svc-git'] },
+    managed: {
+      '10.10.10.21': { rid: 'req-101', cid: 'cred-aaa11111', hostname: 'lin-laptop', note: '访客 · 林小满 · 数据看板', expires_at: T0 + 2 * 3600 + 1500 },
+      '10.10.10.22': { rid: 'req-102', cid: 'cred-bbb22222', hostname: 'wang-pc',    note: '访客 · 王工 · 文档站 + 代码仓库', expires_at: T0 + 3 * 86400 }
+    },
+    rules: [
+      { id: 'r-3', ip: '10.10.10.31', action: 'allow', scope: 'only', ports: [8080], note: '演示用临时放行 · 2 小时', enabled: true, expires_at: T0 + 5400, created_at: T0 - 1800, origin: 'manual' },
+      { id: 'r-4', ip: '10.10.10.23', action: 'deny',  scope: 'all',  ports: [],     note: '临时拉黑：异常端口扫描', enabled: true, expires_at: null, created_at: T0 - 3600, origin: 'manual' }
+    ],
+    nodes: [
+      { ip: '10.10.10.1',  hostname: 'et-node-01', lat: '-',     loss: '-',    local: true  },
+      { ip: '10.10.10.3',  hostname: 'admin-pc',   lat: '18.42', loss: '0.0%', local: false },
+      { ip: '10.10.10.21', hostname: 'lin-laptop', lat: '31.20', loss: '0.0%', local: false },
+      { ip: '10.10.10.22', hostname: 'wang-pc',    lat: '46.05', loss: '0.0%', local: false }
+    ],
+    protected: [
+      { ip: '10.10.10.1', source: 'builtin', note: '服务器自身 / 引导管理员' },
+      { ip: '10.10.10.3', source: 'builtin', note: '服务器自身 / 引导管理员' },
+      { ip: '10.10.10.8', source: 'manual',  note: '运维跳板机（救援通道）' }
+    ],
+    presets: [
+      { key: 'web',   label: 'Web 服务（HTTP/HTTPS）', ports: [80, 443] },
+      { key: 'sftp',  label: 'SSH / SFTP',             ports: [22] },
+      { key: 'panel', label: '本面板',                 ports: [8899] }
+    ],
+    exposure: [
+      { port: 22,   host: '10.10.10.1', proc: 'sshd',       hosts: ['10.10.10.1'], scope: 'specific', local_only: false },
+      { port: 8899, host: '10.10.10.1', proc: 'python3',    hosts: ['10.10.10.1'], scope: 'specific', local_only: false },
+      { port: 8791, host: '10.10.10.1', proc: 'caddy',      hosts: ['10.10.10.1'], scope: 'specific', local_only: false },
+      { port: 3000, host: '10.10.10.1', proc: 'node',       hosts: ['10.10.10.1'], scope: 'specific', local_only: false },
+      { port: 8443, host: '10.10.10.1', proc: 'python3',    hosts: ['10.10.10.1'], scope: 'specific', local_only: false },
+      { port: 8080, host: '10.10.10.1', proc: 'nginx',      hosts: ['10.10.10.1'], scope: 'specific', local_only: false }
+    ],
+    guest: { user: 'etguest', root: '/srv/etguest', exists: true, sshd_block: false, password: 'locked', enabled: true, files: 2, bytes: 12582912, port: 22 },
+    audit: [
+      { ts: '2026-12-28 09:12:41', ip: '10.10.10.3', action: '批准准入', detail: '访客 · 王工 · 文档站 + 代码仓库 → 10.10.10.22（有效期 3 天）' },
+      { ts: '2026-12-28 09:11:08', ip: '10.10.10.3', action: '勾选放行', detail: '10.10.10.22：团队文档站(3000)、代码仓库(8443)' },
+      { ts: '2026-12-28 08:40:55', ip: '10.10.10.3', action: '批准准入', detail: '访客 · 林小满 · 数据看板 → 10.10.10.21（有效期 3 小时）' },
+      { ts: '2026-12-27 22:05:19', ip: '10.10.10.3', action: '新增规则', detail: '10.10.10.23 禁止 全部端口：临时拉黑：异常端口扫描' },
+      { ts: '2026-12-27 21:58:02', ip: '10.10.10.3', action: '新增保护 IP', detail: '10.10.10.8 运维跳板机（救援通道）' },
+      { ts: '2026-12-27 20:31:47', ip: '10.10.10.3', action: '签发服务证书', detail: '数据看板：子 CA + 站点证书（SAN: 10.10.10.1, 127.0.0.1）' }
+    ],
+    pending: [
+      { id: 'req-103', ip: '198.51.100.24', hostname: 'zhou-tablet', note: '访客 · 周同学 · 临时看报表', created: T0 - 95, pending_until: T0 + 505 }
+    ],
+    recent: [
+      { id: 'req-101', status: 'approved', hostname: 'lin-laptop', note: '访客 · 林小满 · 数据看板', credential: 'demo-cred-aaaa', credential_id: 'cred-aaa11111', expires_at: T0 + 2 * 3600 + 1500, mesh_ip: '10.10.10.21' },
+      { id: 'req-102', status: 'approved', hostname: 'wang-pc', note: '访客 · 王工 · 文档站 + 代码仓库', credential: 'demo-cred-bbbb', credential_id: 'cred-bbb22222', expires_at: T0 + 3 * 86400, mesh_ip: '10.10.10.22' }
+    ],
+    secret: 'demo-only-secret-not-real',
+    join: { network_name: 'demo-mesh-net', peer: 'tcp://203.0.113.10:11010', secure_mode: true, mesh_ip: '10.10.10.1', toml_ok: true },
+    join_ticket: { ticket: 'demo-ticket-0000', ttl: 600, issued_at: T0 - 30, valid_until: T0 + 570, enabled: true },
+    candidates: [
+      { port: 22,   proc: 'sshd',   suggest: false, reason: '系统类端口' },
+      { port: 8899, proc: 'python3', suggest: false, reason: '已在清单' },
+      { port: 8791, proc: 'caddy',  suggest: false, reason: '已在清单' },
+      { port: 3000, proc: 'node',   suggest: false, reason: '已在清单' },
+      { port: 8443, proc: 'python3', suggest: false, reason: '已在清单' },
+      { port: 8080, proc: 'nginx',  suggest: false, reason: '已在清单' },
+      { port: 9411, proc: 'java',   suggest: true,  reason: '' }
+    ]
+  };
+
+  function svcById(id) { for (var i = 0; i < S.services.length; i++) if (S.services[i].id === id) return S.services[i]; return null; }
+  function portsOf(ip) {
+    var out = [];
+    (S.grants[ip] || []).forEach(function (sid) {
+      var s = svcById(sid);
+      if (!s || s.enabled === false) return;
+      (s.ports || []).forEach(function (p) { if (out.indexOf(p) < 0) out.push(p); });
+    });
+    return out.sort(function (a, b) { return a - b; });
+  }
+  function grantRules() {
+    var out = [];
+    Object.keys(S.managed).forEach(function (ip) {
+      var m = S.managed[ip], ports = portsOf(ip);
+      if (!ports.length) return;
+      out.push({ id: 'g-' + ip, ip: ip, action: 'allow', scope: 'only', ports: ports,
+                 note: m.note || '准入设备授权', enabled: true, expires_at: m.expires_at || null,
+                 created_at: T0 - 3600, origin: 'grant' });
+    });
+    return out;
+  }
+  function buildState() {
+    var now = Date.now() / 1000;
+    var rules = S.rules.concat(grantRules()).map(function (r) {
+      r = clone(r);
+      r.expired = !!(r.expires_at && r.expires_at <= now);
+      r.remaining = (r.expires_at && r.expires_at > now) ? Math.floor(r.expires_at - now) : null;
+      return r;
+    });
+    var online = {};
+    S.nodes.forEach(function (n) { online[n.ip] = 1; });
+    var devices = Object.keys(S.managed).map(function (ip) {
+      var m = S.managed[ip], src = null;
+      S.recent.forEach(function (r) { if (r.id === m.rid) src = r; });
+      return {
+        ip: ip, rid: m.rid || '', cid: m.cid || '',
+        hostname: (src && src.hostname) || m.hostname || '未知设备',
+        note: (src && src.note) || m.note || '',
+        expires_at: m.expires_at || null,
+        remaining: (m.expires_at && m.expires_at > now) ? Math.floor(m.expires_at - now) : null,
+        expired: !!(m.expires_at && m.expires_at <= now),
+        online: !!online[ip],
+        services: (S.grants[ip] || []).slice()
+      };
+    }).sort(function (a, b) { return (b.expires_at || 0) - (a.expires_at || 0); });
+    var approved = devices.map(function (d) {
+      return { rid: d.rid, cid: d.cid, ip: d.ip, hostname: d.hostname, note: d.note,
+               expires_at: d.expires_at, remaining: d.remaining, online: d.online,
+               services: d.services, managed: true };
+    });
+    var chain = ['-N ET_ACL_B'];
+    chain.push('-A ET_ACL_B -s ' + S.self_ip + '/32 -j DROP');
+    S.protected.forEach(function (p) { if (p.ip !== S.self_ip) chain.push('-A ET_ACL_B -s ' + p.ip + '/32 -j ACCEPT'); });
+    chain.push('-A ET_ACL_B -p icmp -m icmp --icmp-type 8 -j ACCEPT');
+    rules.forEach(function (r) {
+      if (r.origin === 'grant' && r.enabled !== false && !r.expired && r.action === 'allow')
+        chain.push('-A ET_ACL_B -s ' + r.ip + '/32 -p tcp -m multiport --dports ' + r.ports.join(',') + ' -j ACCEPT');
+    });
+    chain.push('-A ET_ACL_B -j DROP');
+    var pending = S.pending.map(function (p) { p = clone(p); p.pending_until = p.created + 600; return p; });
+    return {
+      mode: S.mode, rules: rules, services: clone(S.services), grants: clone(S.grants),
+      managed: clone(S.managed), devices: devices, approved: approved,
+      default_deny_guests: true, join_ticket: clone(S.join_ticket), max_ports: S.max_ports,
+      nodes: clone(S.nodes), protected: clone(S.protected), presets: clone(S.presets),
+      exposure: clone(S.exposure), guest: clone(S.guest),
+      admit: { pending: pending, expired_pending: [], pending_ttl: 600, recent: clone(S.recent),
+               active_approved: [], bans: [], credentials: [], max_req: 10, window_hours: 24 },
+      audit: clone(S.audit), self_ip: S.self_ip, panel_port: S.panel_port, panel_scheme: S.panel_scheme,
+      public_ip: S.public_ip, iface: S.iface, chain: chain, now: now, join: clone(S.join)
+    };
+  }
+
+  function handle(method, p, body) {
+    body = body || {};
+    if (method === 'GET') {
+      if (p === '/api/state') return buildState();
+      if (p === '/api/services/candidates') return { candidates: clone(S.candidates), max_ports: S.max_ports };
+      if (p === '/api/join/secret') return { network_secret: S.secret };
+      if (p === '/api/admit/next-ip') return { ip: '10.10.10.25', cidr: '10.10.10.0/24', auto: true, error: '' };
+      if (p === '/api/certs/status') return { has_root_ca: true, root_ca_path: '/opt/mesh-tls/ca.crt',
+        services: S.services.map(function (s) { return { id: s.id, name: s.name, ports: s.ports, enabled: s.enabled !== false, sid: s.id, has_ca: s.id === 'svc-dash', has_leaf: s.id === 'svc-dash' }; }) };
+      if (p === '/api/join/guest') return { admit_url: 'https://10.10.10.1:8443', peer: S.join.peer, network_name: S.join.network_name,
+        ticket: S.join_ticket.ticket, valid_until: Math.floor(Date.now() / 1000) + 540 };
+      return { ok: true };
+    }
+    if (method === 'POST') {
+      if (p === '/api/rules') {
+        var rule = { id: nid(), ip: body.ip || '10.10.10.99', action: body.action || 'allow',
+                     scope: body.scope || 'only', ports: (body.ports || []).map(Number),
+                     note: body.note || '', enabled: true, created_at: Date.now() / 1000, origin: 'manual',
+                     expires_at: body.ttl ? Date.now() / 1000 + Number(body.ttl) * 3600 : null };
+        S.rules.push(rule);
+        return { ok: true, id: rule.id, rule: rule };
+      }
+      if (p === '/api/mode') { S.mode = body.mode === 'blacklist' ? 'blacklist' : 'whitelist'; return { ok: true, mode: S.mode }; }
+      if (p === '/api/protected') { S.protected.push({ ip: body.ip, source: 'manual', note: body.note || '' }); return { ok: true }; }
+      if (p === '/api/admit/approve') { S.pending = S.pending.filter(function (x) { return x.id !== body.rid; }); return { ok: true }; }
+      if (p === '/api/admit/reject') { S.pending = S.pending.filter(function (x) { return x.id !== body.rid; }); return { ok: true }; }
+      if (p === '/api/admit/revoke') { S.recent = S.recent.filter(function (x) { return x.credential_id !== body.cid; }); return { ok: true }; }
+      if (p === '/api/devices/grant') { S.grants[body.ip] = (body.services || []).slice(); return { ok: true, ports: portsOf(body.ip) }; }
+      if (p === '/api/services') {
+        var svc = { id: nid(), name: body.name || '新服务', ports: (body.ports || []).map(Number), note: body.note || '',
+                    origin: 'manual', enabled: true, risky: false };
+        S.services.push(svc); return { ok: true, id: svc.id, service: svc };
+      }
+      if (p === '/api/services/discover') { return { ok: true, added: 1, services: clone(S.services) }; }
+      if (p === '/api/guest') { S.guest.enabled = body.action === 'enable'; return { ok: true }; }
+      if (p === '/api/password') { return { ok: true }; }
+      if (p === '/api/network-secret') { if (body.secret) S.secret = body.secret; return { ok: true }; }
+      return { ok: true };
+    }
+    if (method === 'PUT') {
+      var mr = p.match(/^\/api\/rules\/(.+)$/);
+      if (mr) {
+        var id = decodeURIComponent(mr[1]);
+        S.rules.forEach(function (r) { if (r.id === id) { for (var k in body) if (k !== 'id') r[k] = body[k]; } });
+        return { ok: true };
+      }
+      var ms = p.match(/^\/api\/services\/(.+)$/);
+      if (ms) {
+        var sid = decodeURIComponent(ms[1]), s2 = svcById(sid);
+        if (s2) { for (var k2 in body) if (k2 !== 'id') s2[k2] = body[k2]; }
+        return { ok: true };
+      }
+      return { ok: true };
+    }
+    if (method === 'DELETE') {
+      var dr = p.match(/^\/api\/rules\/(.+)$/);
+      if (dr) { var rid = decodeURIComponent(dr[1]); S.rules = S.rules.filter(function (r) { return r.id !== rid; }); return { ok: true }; }
+      var dp = p.match(/^\/api\/protected\/(.+)$/);
+      if (dp) { var pip = decodeURIComponent(dp[1]); S.protected = S.protected.filter(function (x) { return !(x.ip === pip && x.source === 'manual'); }); return { ok: true }; }
+      var ds = p.match(/^\/api\/services\/(.+)$/);
+      if (ds) { var dsid = decodeURIComponent(ds[1]); S.services = S.services.filter(function (x) { return x.id !== dsid; }); return { ok: true }; }
+      var db = p.match(/^\/api\/admit\/ban\/(.+)$/);
+      if (db) return { ok: true };
+      return { ok: true };
+    }
+    return { ok: true };
+  }
+
+  window.fetch = function (path, opt) {
+    opt = opt || {};
+    var method = (opt.method || 'GET').toUpperCase();
+    var p = String(path).split('?')[0];
+    var body = {};
+    try { if (opt.body) body = JSON.parse(opt.body); } catch (e) {}
+    return new Promise(function (resolve) {
+      setTimeout(function () {
+        var j;
+        try { j = handle(method, p, body); } catch (e) { j = { ok: false, error: String(e && e.message || e) }; }
+        resolve({
+          ok: true, status: 200,
+          json: function () { return Promise.resolve(clone(j)); },
+          text: function () { return Promise.resolve(JSON.stringify(j)); }
+        });
+      }, 40);
+    });
+  };
+
+  window.__DEMO_SERVICES = function () { return clone(SERVICES); };
+  window.__DEMO_REQUEST = function () { return clone(S.pending[0]); };
+})();
+
+</script>
+<script>
+(function(){
+  'use strict';
+  var state = {mode:'whitelist', rules:[], nodes:[], protected:[], presets:[],
+               services:[], devices:[], approved:[], grants:{}, join_ticket:{}, admit:{},
+               join:{}, public_ip:'', max_ports:15,
+               exposure:[], guest:{}, audit:[], self_ip:''};
+  var ttl = null, editing = null, pwCache = null, approveReq = null, grantBusy = {};
+
+  function $(id){ return document.getElementById(id); }
+  function esc(s){
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+  function toast(msg, isErr){
+    var t = $('toast');
+    t.textContent = msg;
+    t.className = 'toast show' + (isErr ? ' err' : '');
+    clearTimeout(t._h);
+    t._h = setTimeout(function(){ t.className = 'toast'; }, 2600);
+  }
+  function api(path, opt){
+    opt = opt || {};
+    return fetch(path, {
+      method: opt.method || 'GET',
+      headers: {'Content-Type':'application/json'},
+      body: opt.body ? JSON.stringify(opt.body) : undefined
+    }).then(function(r){
+      if (r.status === 401) { location.reload(); throw new Error('unauth'); }
+      return r.json().then(function(j){ j.__status = r.status; return j; });
+    });
+  }
+  function bad(j){ return !j || !!j.error || (j.__status && j.__status >= 400); }
+  function fail(j){
+    toast((j && (j.error || ('操作失败（HTTP ' + j.__status + '）'))) || '操作失败', true);
+  }
+
+  function fmtLeft(sec){
+    if (sec == null) return '<span style="color:var(--dim)">永久</span>';
+    if (sec <= 0) return '<span style="color:var(--red)">已过期</span>';
+    var d = Math.floor(sec/86400), h = Math.floor(sec%86400/3600), m = Math.floor(sec%3600/60);
+    var s = d>0 ? d+'天'+h+'小时' : (h>0 ? h+'小时'+m+'分' : m+'分');
+    var color = sec < 3600 ? 'var(--amber)' : 'var(--fg)';
+    return '<span style="color:'+color+'">'+s+'</span>';
+  }
+  function scopeText(r){
+    if (r.scope === 'only'){
+      return '<span class="mono">' + (r.ports || []).map(function(p){
+        return '<span class="tag tag-p" style="margin:1px 2px">'+p+'</span>';
+      }).join('') + '</span>';
+    }
+    return '<span style="color:var(--dim)">全部端口</span>';
+  }
+  function isProtected(ip){
+    return state.protected.some(function(x){ return x.ip === ip; });
+  }
+
+  function renderStats(){
+    var now = Date.now()/1000;
+    var active = state.rules.filter(function(r){
+      return r.enabled !== false && (!r.expires_at || r.expires_at > now);
+    });
+    $('s-nodes').textContent = state.nodes.length;
+    $('s-rules').textContent = state.rules.length;
+    $('s-active').textContent = active.length;
+    $('s-deny').textContent = active.filter(function(r){ return r.action === 'deny'; }).length;
+    $('s-exp').textContent = state.exposure.length;
+  }
+
+  // 计算某个 IP 当前在防火墙里的实际去向（与 app.py apply_rules 的顺序保持一致：
+  // 保护名单 > 禁止 > 允许（全部端口优先于仅端口）> 未登记）。
+  function nodeAccess(ip){
+    var now = Date.now()/1000;
+    var rs = (state.rules || []).filter(function(r){
+      return r.ip === ip && r.enabled !== false && (!r.expires_at || r.expires_at > now);
+    });
+    var denyAll = false, allowAll = false, allowPorts = {}, denyPorts = {};
+    rs.forEach(function(r){
+      if (r.action === 'deny'){
+        if (r.scope === 'only') (r.ports || []).forEach(function(p){ denyPorts[p] = 1; });
+        else denyAll = true;
+      } else {
+        if (r.scope === 'only') (r.ports || []).forEach(function(p){ allowPorts[p] = 1; });
+        else allowAll = true;
+      }
+    });
+    if (denyAll) return {kind:'deny_all', ports:[]};
+    if (allowAll) return {kind:'allow_all', ports:[]};
+    var ap = Object.keys(allowPorts).map(Number).filter(function(p){ return !denyPorts[p]; })
+      .sort(function(a,b){ return a-b; });
+    if (ap.length) return {kind:'allow_ports', ports:ap};
+    var dp = Object.keys(denyPorts).map(Number).sort(function(a,b){ return a-b; });
+    if (dp.length) return {kind:'deny_ports', ports:dp};
+    return {kind:'none', ports:[]};
+  }
+
+  function renderNodes(){
+    var box = $('nodes');
+    if (!state.nodes.length){ box.innerHTML = '<div class="empty">当前没有其他设备在线</div>'; return; }
+    box.innerHTML = state.nodes.map(function(n){
+      var prot = isProtected(n.ip);
+      var right = '';
+      if (n.local){
+        right = '<span class="tag tag-local">本机</span>';
+      } else if (prot){
+        right = '<span class="tag tag-lock">🔒 保护中</span>';
+      } else {
+        var acc = nodeAccess(n.ip);
+        var tag = '';
+        if (acc.kind === 'deny_all') tag = '<span class="tag tag-deny">已禁止 · 全部端口</span>';
+        else if (acc.kind === 'deny_ports') tag = '<span class="tag tag-deny">已禁止 · 端口 ' + esc(acc.ports.join(',')) + '</span>';
+        else if (acc.kind === 'allow_all') tag = '<span class="tag tag-allow">已允许 · 全部端口</span>';
+        else if (acc.kind === 'allow_ports') tag = '<span class="tag tag-allow">已允许 · 端口 ' + esc(acc.ports.join(',')) + '</span>';
+        else tag = '<span class="tag tag-off">未登记 · 按默认策略</span>';
+        var banDis = (acc.kind === 'deny_all') ? ' disabled' : '';
+        var allowDis = (acc.kind === 'allow_all') ? ' disabled' : '';
+        var undo = '';
+        if (acc.kind === 'deny_all' || acc.kind === 'allow_all'){
+          undo = '<button class="btn-s" data-undo="'+esc(n.ip)+'" data-undo-action="' +
+                 (acc.kind === 'deny_all' ? 'deny' : 'allow') + '">撤销</button>';
+        }
+        right = '<div class="ops">' + tag +
+          '<button class="btn-d btn-s" data-ban="'+esc(n.ip)+'"'+banDis+'>'+(acc.kind === 'deny_all' ? '已禁止' : '禁止')+'</button>' +
+          '<button class="btn-s" data-allow="'+esc(n.ip)+'"'+allowDis+'>'+(acc.kind === 'allow_all' ? '已允许' : '允许')+'</button>' +
+          undo +
+        '</div>';
+      }
+      return '<div class="node-row">' +
+        '<div class="node-info">' +
+          '<span class="dot"></span>' +
+          '<span class="node-ip">'+esc(n.ip)+'</span>' +
+          '<span class="node-host">'+esc(n.hostname)+'</span>' +
+          (n.local ? '' : '<span class="node-lat">'+esc(n.lat)+'ms</span>') +
+        '</div>' + right +
+      '</div>';
+    }).join('');
+  }
+
+  function renderRules(){
+    var tb = $('rules');
+    var kw = ($('search').value || '').trim().toLowerCase();
+    var now = Date.now()/1000;
+    var list = state.rules.filter(function(r){
+      if (!kw) return true;
+      return (r.ip + ' ' + (r.note||'')).toLowerCase().indexOf(kw) >= 0;
+    });
+    if (!list.length){
+      tb.innerHTML = '<tr><td colspan="7"><div class="empty">' +
+        (state.rules.length ? '没有匹配的规则' : '还没有任何规则，用下面的表单添加') +
+        '</div></td></tr>';
+      return;
+    }
+    tb.innerHTML = list.map(function(r){
+      var expired = r.expires_at && r.expires_at <= now;
+      var on = r.enabled !== false && !expired;
+      var auto = r.origin === 'grant';
+      var tag = r.action === 'deny'
+        ? '<span class="tag tag-deny">禁止</span>'
+        : '<span class="tag tag-allow">允许</span>';
+      var stateTag = auto
+        ? '<span class="tag tag-p">自动 · 设备授权</span>'
+        : (expired ? '<span class="tag tag-off">已过期</span>'
+                   : (on ? '<span class="tag tag-allow">生效中</span>'
+                         : '<span class="tag tag-off">已停用</span>'));
+      var ops = auto
+        ? '<span style="color:var(--dim);font-size:12px">在「② 设备与服务」勾选/取消</span>'
+        : '<button class="btn-s" data-toggle="'+r.id+'">'+
+            (expired ? '续期' : (on ? '停用' : '启用'))+'</button> ' +
+          '<button class="btn-s" data-edit="'+r.id+'">编辑</button> ' +
+          '<button class="btn-d btn-s" data-del="'+r.id+'">删除</button>';
+      return '<tr data-id="'+r.id+'">' +
+        '<td class="mono">'+esc(r.ip)+'</td>' +
+        '<td>'+tag+'</td>' +
+        '<td>'+scopeText(r)+'</td>' +
+        '<td style="color:var(--dim)">'+esc(r.note || '—')+'</td>' +
+        '<td data-left="'+r.id+'">'+fmtLeft(r.expires_at ? r.expires_at - now : null)+'</td>' +
+        '<td>'+stateTag+'</td>' +
+        '<td style="text-align:right;white-space:nowrap">' + ops + '</td></tr>';
+    }).join('');
+  }
+
+  function renderGuest(){
+    var g = state.guest || {};
+    var box = $('guest');
+    var on = g.enabled === true;
+    box.innerHTML =
+      '<div style="display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:center">' +
+        '<div style="min-width:0">' +
+          '<div style="margin-bottom:6px">' +
+            (on ? '<span class="tag tag-allow">已启用</span>'
+                : '<span class="tag tag-off">未启用</span>') +
+            ' <span class="mono" style="margin-left:6px">'+esc(g.user || 'etguest')+'</span>' +
+          '</div>' +
+          '<div style="font-size:12.5px;color:var(--dim);line-height:1.8">' +
+            '目录 <code style="background:#1c2128;padding:1px 5px;border-radius:4px">' +
+              esc(g.root || '/srv/etguest') + '/files</code>' +
+            ' · 已有 ' + (g.files || 0) + ' 个文件<br>' +
+            '只能 SFTP 上传下载 · 无 shell · 无 sudo · 无端口转发 · 根目录锁定' +
+            (on && g.password === 'set' ? ' · 密码已设置' : '') +
+          '</div>' +
+        '</div>' +
+        '<div class="ops">' +
+          '<button class="btn-p btn-s" id="g-enable">' + (on ? '重置密码' : '启用') + '</button>' +
+          (on ? '<button class="btn-d btn-s" id="g-disable">停用</button>' : '') +
+        '</div>' +
+      '</div>' +
+      (pwCache
+        ? '<div class="pwbox">账户 <code>'+esc(pwCache.user)+'</code>　密码 <code>'+
+          esc(pwCache.pass)+'</code><br><span style="color:var(--dim);font-size:12px">'+
+          '只在这里显示一次，复制保存。连接方式：端口 22，仅 SFTP，根目录即他的文件区。</span>'+
+          '<div style="margin-top:8px"><button class="btn-s" id="g-pwclose">我记下了，隐藏</button></div></div>'
+        : '');
+
+    var eb = $('g-enable');
+    if (eb) eb.addEventListener('click', function(){
+      var act = on ? 'passwd' : 'enable';
+      if (!confirm(on ? '重置访客密码？旧密码立即失效。' : '启用访客文件访问？将创建受限账户并修改 sshd 配置（会自动校验，失败回滚）。')) return;
+      var btn = this;
+      btn.disabled = true;
+      api('/api/guest', {method:'POST', body:{action: act}}).then(function(j){
+        if (bad(j)) { fail(j); btn.disabled = false; return; }
+        if (j.password) {
+          pwCache = {user: (j.guest || {}).user || 'etguest', pass: j.password};
+        }
+        if (j.guest) state.guest = j.guest;
+        toast(act === 'enable' ? '访客账户已启用' : '访客密码已重置');
+        renderGuest(); refresh();
+      }).catch(function(){ toast('操作失败', true); btn.disabled = false; });
+    });
+    var db = $('g-disable');
+    if (db) db.addEventListener('click', function(){
+      if (!confirm('停用访客文件访问？账户会被锁定，已传的文件保留。')) return;
+      var btn = this;
+      btn.disabled = true;
+      api('/api/guest', {method:'POST', body:{action:'disable'}}).then(function(j){
+        if (bad(j)) { fail(j); btn.disabled = false; return; }
+        pwCache = null;
+        if (j.guest) state.guest = j.guest;
+        toast('访客账户已停用');
+        renderGuest(); refresh();
+      }).catch(function(){ toast('操作失败', true); btn.disabled = false; });
+    });
+    var pc = $('g-pwclose');
+    if (pc) pc.addEventListener('click', function(){ pwCache = null; renderGuest(); });
+  }
+
+  function renderExposure(){
+    var tb = $('exposure');
+    if (!state.exposure.length){ tb.innerHTML = '<tr><td colspan="4"><div class="empty">未发现组网端口</div></td></tr>'; return; }
+    var listed = {};
+    (state.services || []).forEach(function(s){
+      (s.ports || []).forEach(function(p){ listed[p] = s.name; });
+    });
+    tb.innerHTML = state.exposure.map(function(e){
+      var reach = listed[e.port]
+        ? '<span class="tag tag-p">' + esc(listed[e.port]) + ' · 勾选后放行</span>'
+        : '<span class="tag tag-deny">未登记 · 访客不可达</span>';
+      return '<tr><td class="mono">'+e.port+'</td><td class="mono" style="color:var(--dim)">'+
+        esc(e.host)+'</td><td style="color:var(--dim)">'+esc(e.proc || '—')+'</td><td>'+reach+'</td></tr>';
+    }).join('');
+  }
+
+  function renderProtected(){
+    var tb = $('protected');
+    var label = {builtin:'内置', manual:'手动', auto:'自动'};
+    tb.innerHTML = state.protected.map(function(p){
+      var tag = p.source === 'builtin' ? '<span class="tag tag-lock">内置</span>'
+              : p.source === 'manual' ? '<span class="tag tag-p">手动</span>'
+              : '<span class="tag tag-local">自动</span>';
+      var op = p.source === 'manual'
+        ? '<button class="btn-d btn-s" data-unprot="'+esc(p.ip)+'">移除</button>'
+        : '<span style="color:var(--dim);font-size:12px">—</span>';
+      var note = p.note || (p.last ? '最近登录 ' + new Date(p.last*1000).toLocaleString() : '');
+      return '<tr><td class="mono">'+esc(p.ip)+'</td><td>'+tag+'</td>' +
+        '<td style="color:var(--dim)">'+esc(note)+'</td>' +
+        '<td style="text-align:right">'+op+'</td></tr>';
+    }).join('');
+  }
+
+  function renderAudit(){
+    var tb = $('audit');
+    if (!state.audit || !state.audit.length){
+      tb.innerHTML = '<tr><td colspan="4"><div class="empty">暂无记录</div></td></tr>'; return;
+    }
+    tb.innerHTML = state.audit.slice().reverse().map(function(a){
+      return '<tr><td class="mono" style="color:var(--dim)">'+esc(a.ts)+'</td>' +
+        '<td class="mono">'+esc(a.ip)+'</td>' +
+        '<td>'+esc(a.action)+'</td>' +
+        '<td style="color:var(--dim)">'+esc(a.detail || '')+'</td></tr>';
+    }).join('');
+  }
+
+  function fmtClock(ts){
+    if (!ts) return '—';
+    var d = new Date(ts * 1000);
+    var p = function(n){ return n < 10 ? '0' + n : '' + n; };
+    return (d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' +
+           p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+
+  function fmtWait(s){
+    s = Math.max(0, Math.floor(s));
+    var m = Math.floor(s / 60), ss = s % 60;
+    return m + ':' + (ss < 10 ? '0' : '') + ss;
+  }
+
+  function renderAdmit(){
+    var a = state.admit || {};
+    var tb = $('pending');
+    var wait = parseInt(a.pending_ttl, 10) || 600;
+    if (a.offline){
+      tb.innerHTML = '<tr><td colspan="6"><div class="empty">准入服务未运行：' +
+        esc(a.error || '') + '</div></td></tr>';
+      $('bans').innerHTML = ''; $('expired-hint').innerHTML = '';
+      renderCreds(a);
+      return;
+    }
+    var list = a.pending || [];
+    tb.innerHTML = list.length
+      ? list.map(function(r){
+          var until = r.pending_until || (r.created + wait);
+          var left = until - Date.now() / 1000;
+          return '<tr>' +
+            '<td>' + esc(r.note || '—') + '</td>' +
+            '<td class="mono">' + esc(r.ip) + '</td>' +
+            '<td style="color:var(--dim)">' + esc(r.hostname || '未知') + '</td>' +
+            '<td style="color:var(--dim)">' + fmtClock(r.created) + '</td>' +
+            '<td><span class="tag tag-p wait-left" data-until="' + until + '">' +
+              fmtWait(left) + '</span></td>' +
+            '<td style="text-align:right;white-space:nowrap">' +
+              '<button class="btn-p btn-s" data-approve="' + r.id + '">同意</button> ' +
+              '<button class="btn-d btn-s" data-reject="' + r.id + '">拒绝</button>' +
+            '</td></tr>';
+        }).join('')
+      : '<tr><td colspan="6"><div class="empty">暂无待审申请</div></td></tr>';
+
+    var ep = a.expired_pending || [];
+    var mins = Math.round(wait / 60);
+    $('expired-hint').innerHTML = ep.length
+      ? '<div style="color:var(--amber);border-top:1px solid var(--line);padding-top:10px">' +
+        '有 ' + ep.length + ' 张申请超过 ' + mins + ' 分钟没处理，已自动作废、不能再批准。' +
+        '请点右上「重新发接入信息」把新的接入 JSON 发给对方，让对方粘贴后重新点「请求准入」。' +
+        '<div style="color:var(--dim);margin-top:5px">' + ep.map(function(x){
+          return esc(x.hostname || x.ip || x.id.slice(0, 8));
+        }).join('、') + '</div></div>'
+      : '<div style="color:var(--dim)">申请单等待上限 ' + mins +
+        ' 分钟；超时自动作废，需重新发送接入信息并由对方重新申请。</div>';
+    var bans = a.bans || [];
+    $('bans').innerHTML = bans.length
+      ? '<div style="font-size:12px;color:var(--dim);margin:6px 0 4px">已封禁的申请来源（同一 IP 超过 ' +
+        (a.max_req || 10) + ' 次自动封）</div>' + bans.map(function(b){
+          var left = Math.max(0, Math.round((b.until - Date.now() / 1000) / 60));
+          return '<div class="node-row" style="padding:6px 0">' +
+            '<div class="node-info"><span class="node-ip">' + esc(b.ip) + '</span>' +
+            '<span class="node-host">已申请 ' + (b.count || 0) + ' 次 · 剩余 ' +
+            left + ' 分钟</span></div>' +
+            '<button class="btn-s" data-unban="' + esc(b.ip) + '">解封</button></div>';
+        }).join('')
+      : '';
+    renderCreds(a);
+  }
+
+  function renderCreds(a){
+    var tb = $('creds');
+    var now = Date.now() / 1000;
+    var list = ((a && a.recent) || []).filter(function(r){
+      return r.status === 'approved' && r.credential &&
+             (!r.expires_at || r.expires_at > now);
+    });
+    if (!list.length){
+      tb.innerHTML = '<tr><td colspan="5"><div class="empty">当前没有有效的通行证</div></td></tr>';
+      return;
+    }
+    tb.innerHTML = list.map(function(r){
+      var left = r.expires_at ? Math.max(0, r.expires_at - now) : 0;
+      var d = Math.floor(left / 86400), h = Math.floor(left % 86400 / 3600),
+          m2 = Math.floor(left % 3600 / 60);
+      var txt = d > 0 ? d + '天' + h + '小时' : (h > 0 ? h + '小时' + m2 + '分' : m2 + '分');
+      return '<tr>' +
+        '<td>' + esc(r.note || r.hostname || '—') + '</td>' +
+        '<td class="mono">' + esc(String(r.credential_id || '').slice(0, 8)) + '</td>' +
+        '<td style="color:var(--amber)">' + txt + '</td>' +
+        '<td style="color:var(--dim)">guest</td>' +
+        '<td style="text-align:right;white-space:nowrap">' +
+          '<button class="btn-p btn-s" data-copy="' + esc(r.credential) + '">复制凭据</button> ' +
+          '<button class="btn-d btn-s" data-revoke="' + esc(r.credential_id) + '">吊销</button>' +
+        '</td></tr>';
+    }).join('');
+  }
+
+  function copyText(txt, okMsg){
+    var ta = document.createElement('textarea');
+    ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (err) {}
+    document.body.removeChild(ta);
+    toast(ok ? (okMsg || '已复制') : '复制失败，请手动选中', !ok);
+  }
+
+  function getSecret(cb){
+    if (state._secret) { cb(state._secret); return; }
+    fetch('/api/join/secret').then(function(r){ return r.json(); }).then(function(d){
+      state._secret = d.network_secret || ''; cb(state._secret);
+    }).catch(function(){ cb(''); });
+  }
+
+  function joinRow(label, val, note, secret){
+    var right = secret
+      ? '<button class="btn-s" data-secret="show">显示</button> <button class="btn-s" data-secret="copy">复制主密码（勿发访客）</button>'
+      : (val ? '<button class="btn-p btn-s" data-copy="' + esc(val) + '">复制</button>'
+             : '<span style="color:var(--dim)">未读到</span>');
+    var shown = secret ? '••••••••••••' : (val ? esc(val) : '');
+    return '<div class="node-row" style="padding:7px 16px">' +
+      '<div class="node-info"><span style="min-width:130px">' + esc(label) + '</span>' +
+      '<span class="mono" data-join-val="' + esc(label) + '">' + shown + '</span> ' + right +
+      '</div><span class="node-host" style="max-width:none">' + esc(note || '') + '</span></div>';
+  }
+
+  function renderJoin(){
+    var j = state.join || {};
+    var out = '<div style="padding:9px 16px;color:var(--dim);font-size:12px;border-bottom:1px solid var(--line)">' +
+      '固定设备（你自己）用「网络名 + 网络主密码」，主密码在「设置与原理」里查看与变更。' +
+      '给临时访客只发下面这段 JSON：对方粘进客户端就能申请。' +
+      '<b>不要发主密码、通行证或管理员密码</b>。</div>' +
+      '<div style="padding:9px 16px;color:var(--dim);font-size:12px;border-bottom:1px solid var(--line);' +
+      'line-height:1.85">' +
+      '<b>用 EasyTier 官方 GUI / QtEasyTier 输「网络名 + 主密码」登录，要不要走准入？</b><br>' +
+      '① <b>不需要</b>申请、批准、通行证——主密码本身就是准入凭据，输对就能进组网。<br>' +
+      '② 但<b>进来之后默认什么都访问不到</b>：本页防火墙按 IP 判定，跟你怎么登录的无关；' +
+      '全局模式是「默认拒绝」时，未登记 IP 一律 DROP。<br>' +
+      '③ 所以这类设备还必须二选一：在「③ 高级端口规则」里按 IP 放行，' +
+      '或进保护名单（全端口放行，<b>访客绝不能进</b>）。<br>' +
+      '④ 代价：主密码登录的地址由 DHCP 分配、<b>重连会变</b>，按 IP 写的规则会失效。' +
+      '所以连自己人也建议走「易联客户端 + 准入」——准入会<b>静态分配固定组网 IP</b>，' +
+      '权限可勾选、到期自动回收、随时可吊销。<br>' +
+      '⑤ <b>把主密码给出去 = 给了一张永不过期的门票</b>，只能靠改主密码作废。' +
+      '</div>';
+    out += '<div class="node-row" style="padding:10px 16px;border-bottom:1px solid var(--line)">' +
+      '<div class="node-info"><span style="min-width:130px">访客接入信息</span>' +
+      '<button class="btn-p btn-s" data-guest-json="1">复制访客接入 JSON</button> ' +
+      '<button class="btn-s" data-guest-url="1">只复制申请地址（含票据）</button></div>' +
+      '<span class="node-host" style="max-width:none">只含申请地址 / 对端 / 网络名 / 时变票据，不含任何密码或凭据</span></div>';
+    out += '<div class="ticket" id="ticket-box"></div>';
+    out += joinRow('网络名称', j.network_name || '', '已包含在访客 JSON 里');
+    out += joinRow('对端地址', j.peer || '', '已包含在访客 JSON 里');
+    out += joinRow('安全模式', j.secure_mode ? '已开启 · 客户端必须一致' : '未开启',
+                   j.secure_mode ? '易联客户端已内置 --secure-mode true' : '检查服务器 toml');
+    $('join-box').innerHTML = out;
+    renderTicketClock();
+  }
+
+  function renderTicketClock(){
+    var el = $('ticket-box');
+    if (!el) return;
+    var t = state.join_ticket || {};
+    if (!t.enabled){
+      el.innerHTML = '⚠ <b>没找到接入信息轮换密钥</b>（/etc/et-acl/join.key）：' +
+        '接入 JSON 不会自动失效。请重跑部署脚本生成密钥。';
+      return;
+    }
+    var left = Math.max(0, Math.round((t.valid_until || 0) - Date.now() / 1000));
+    var mm = Math.floor(left / 60), ss = left % 60;
+    var until = new Date((t.valid_until || 0) * 1000).toLocaleTimeString();
+    el.innerHTML = '<b>接入信息每 ' + Math.round((t.ttl || 600) / 60) + ' 分钟自动更换一次</b>　' +
+      '这一段还剩 ' + mm + ' 分 ' + (ss < 10 ? '0' : '') + ss + ' 秒（' + esc(until) + ' 失效）<br>' +
+      '过期后对方点「请求准入」会被拒绝，回来重新点一次「复制访客接入 JSON」即可；' +
+      '旧 JSON 被拿去别处重放也用不了。';
+  }
+
+  function renderLinks(){
+    // 组网地址是「人实际怎么访问」的唯一真相：管理员平时只在组网里点开这些链接。
+    // 早期版本这里用了面板绑定地址（ACL_BIND=0.0.0.0），于是整页链接变成
+    // https://0.0.0.0:8899 —— 那是「未指定地址」，浏览器一个都打不开。
+    var ip = state.self_ip || '';
+    var pub = state.public_ip || '';
+    function row(label, url, note){
+      return '<div class="node-row" style="padding:7px 16px">' +
+        '<div class="node-info"><span style="min-width:130px">' + esc(label) + '</span>' +
+        '<a href="' + url + '" target="_blank" rel="noopener" ' +
+        'style="color:var(--blue);font-family:ui-monospace,monospace;font-size:12px">' +
+        esc(url) + '</a></div>' +
+        '<span class="node-host" style="max-width:none">' + esc(note) + '</span></div>';
+    }
+    if (!ip){
+      $('links').innerHTML = '<div class="empty" style="padding:14px">' +
+        '读不到本机的组网地址（tun0 没有 IPv4）。请确认 EasyTier 已启动，' +
+        '或部署时用 ACL_SELF_IP 明确指定服务器在组网里的地址。</div>';
+      return;
+    }
+    var panelPort = state.panel_port || 8899;
+    var scheme = state.panel_scheme || (location.protocol || 'http:').replace(':', '');
+    var base = scheme + '://' + ip + ':' + panelPort;
+    var html = row('访问控制面板', base, '本页（管理员 · 组网内 · ' + scheme.toUpperCase() + '）') +
+      row('根证书下载', base + '/ca.crt', 'Windows / Mac / 安卓') +
+      row('DER 根证书', base + '/ca.der', '部分安卓机型 / 老工具') +
+      row('iOS 描述文件', base + '/ca.mobileconfig', 'iPhone / iPad（用 Safari）');
+    // 业务地址完全来自管理员维护的服务清单，不写死任何具体系统
+    var svc = state.services || [];
+    html += '<div style="padding:9px 16px;color:var(--dim);font-size:12px;border-top:1px solid var(--line)">' +
+      '我的服务（组网地址；在「设备与服务 → 服务清单」里维护，勾给某台设备后它才能访问）</div>';
+    if (!svc.length) {
+      html += '<div class="empty" style="padding:14px">服务清单还是空的，先去「设备与服务」生成</div>';
+    } else {
+      svc.forEach(function(s){
+        (s.ports || []).forEach(function(p){
+          html += row(s.name + ' · ' + p, 'https://' + ip + ':' + p,
+                      s.risky ? '⚠ 系统类端口，不建议给访客'
+                              : (s.enabled === false ? '已停用' : '勾选后才放行'));
+        });
+      });
+    }
+    if (pub && pub !== ip) {
+      // 公网只给「访客要填的对端地址」这一项：面板和业务端口大多没做公网映射，
+      // 在这里列出 https://<公网IP>:<端口> 只会造出一堆点不开的死链。
+      html += '<div class="node-row" style="padding:7px 16px;border-top:1px solid var(--line)">' +
+        '<div class="node-info"><span style="min-width:130px">给访客填的对端地址</span>' +
+        '<span class="mono" style="color:var(--amber)">tcp://' + esc(pub) + ':11010</span></div>' +
+        '<span class="node-host" style="max-width:none">公网入口（已映射，11010）</span></div>';
+    }
+    $('links').innerHTML = html;
+  }
+
+  function renderPresets(){
+    $('presets').innerHTML = state.presets.map(function(p){
+      return '<button type="button" data-p="'+p.ports.join(',')+'">'+esc(p.label)+
+             ' ('+p.ports.join(',')+')</button>';
+    }).join('');
+  }
+
+  // ---------- v3：服务清单 / 设备勾选 / 主密码 / 批准弹窗 ----------
+  function renderServices(){
+    var tb = $('services');
+    var list = state.services || [];
+    if (!list.length){
+      tb.innerHTML = '<tr><td colspan="5"><div class="empty">' +
+        '清单还是空的：点右上「从本机监听端口生成」，或在下面手动添加' +
+        '</div></td></tr>';
+      return;
+    }
+    tb.innerHTML = list.map(function(s){
+      return '<tr>' +
+        '<td><b>' + esc(s.name) + '</b>' +
+          (s.risky ? ' <span class="tag tag-lock svc-warn">系统类</span>' : '') + '</td>' +
+        '<td class="mono">' + esc((s.ports || []).join(', ')) + '</td>' +
+        '<td style="color:var(--dim)">' +
+          esc(s.origin === 'discover' ? '自动发现' : '手动添加') + '</td>' +
+        '<td>' + (s.enabled === false
+          ? '<span class="tag tag-off">停用</span>'
+          : '<span class="tag tag-allow">启用</span>') + '</td>' +
+        '<td style="text-align:right;white-space:nowrap">' +
+          '<button class="btn-s" data-svc-toggle="' + s.id + '">' +
+            (s.enabled === false ? '启用' : '停用') + '</button> ' +
+          '<button class="btn-s" data-svc-edit="' + s.id + '">编辑</button> ' +
+          '<button class="btn-d btn-s" data-svc-del="' + s.id + '">删除</button>' +
+        '</td></tr>';
+    }).join('');
+  }
+
+  // 已批准准入 · 改权限：以准入服务的 approved 单为准，
+  // 这样「批了但没拿到组网 IP」的历史单也能在这里被找到并处理。
+  function renderApproved(){
+    var box = $('approved');
+    if (!box) return;
+    var list = state.approved || [];
+    var svcs = (state.services || []).filter(function(s){ return s.enabled !== false; });
+    if (!list.length){
+      box.innerHTML = '<div class="empty">还没有已批准的准入申请。' +
+        '在「① 入网准入」里点「同意」后，这里会列出每台已批准的设备。</div>';
+      return;
+    }
+    box.innerHTML = list.map(function(d){
+      var picked = d.services || [];
+      var chips = !d.ip
+        ? '<div class="empty" style="padding:10px">这张单没有组网 IP，无法按 IP 授权：' +
+          '吊销后让对方重新申请即可。</div>'
+        : (svcs.length
+          ? svcs.map(function(s){
+              var on = picked.indexOf(s.id) >= 0;
+              return '<label class="svc-pick' + (on ? ' on' : '') + '">' +
+                '<input type="checkbox" ' + (on ? 'checked' : '') +
+                ' data-appr-check="' + esc(d.ip) + '" data-appr-rid="' + esc(d.rid) + '"' +
+                ' data-svc-check="' + s.id + '">' +
+                '<span><b>' + esc(s.name) + '</b><small>' +
+                esc((s.ports || []).join(', ')) +
+                (s.risky ? ' · ⚠ 系统类' : '') + '</small></span></label>';
+            }).join('')
+          : '<div class="empty" style="padding:10px">服务清单是空的，先去上面添加</div>');
+      var ports = [];
+      svcs.forEach(function(s){
+        if (picked.indexOf(s.id) >= 0)
+          (s.ports || []).forEach(function(p){ ports.push(p); });
+      });
+      ports = ports.filter(function(p, i, a){ return a.indexOf(p) === i; })
+                   .sort(function(a, b){ return a - b; });
+      return '<div class="dev-row">' +
+        '<div class="dev-head"><div class="dev-title">' +
+          '<span class="dot" style="background:' +
+            (d.online ? 'var(--green)' : 'var(--dim)') + '"></span>' +
+          '<b>' + esc(d.hostname || '未知设备') + '</b>' +
+          (d.ip ? '<span class="mono" style="color:var(--blue)">' + esc(d.ip) + '</span>'
+                : '<span class="tag tag-deny">未分配组网 IP</span>') +
+          (d.online ? '<span class="tag tag-allow">在线</span>' : '') +
+          (d.note ? '<span style="color:var(--dim);font-size:12px">' + esc(d.note) + '</span>' : '') +
+        '</div><div class="ops">' +
+          '<span style="font-size:12px;color:var(--dim);align-self:center">' +
+            fmtLeft(d.remaining) + '</span>' +
+          (d.ip ? '<button class="btn-s" data-appr-clear="' + esc(d.ip) + '"' +
+                  ' data-appr-rid="' + esc(d.rid) + '">全部取消</button> ' : '') +
+          (d.cid ? '<button class="btn-d btn-s" data-dev-revoke="' + esc(d.cid) + '">吊销</button>' : '') +
+        '</div></div>' +
+        '<div class="dev-note">当前放行：<b style="color:' +
+          (ports.length ? 'var(--green)' : 'var(--red)') + '">' +
+          (ports.length ? esc(ports.join(', ')) : '无 · 所有端口都不可访问') +
+        '</b></div>' +
+        '<div class="svc-grid">' + chips + '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  function renderDevices(){
+    var box = $('devices');
+    var list = state.devices || [];
+    var svcs = (state.services || []).filter(function(s){ return s.enabled !== false; });
+    if (!list.length){
+      box.innerHTML = '<div class="empty">' +
+        '还没有已准入设备。在「① 入网准入」里点「同意」并在弹出面板里配置后，' +
+        '设备会自动出现在这里（组网 IP 自动分配）。' +
+        '如果已经批准过却看不到，去上面的「已批准准入 · 改权限」找。</div>';
+      return;
+    }
+    box.innerHTML = list.map(function(d){
+      var picked = d.services || [];
+      var chips = svcs.length
+        ? svcs.map(function(s){
+            var on = picked.indexOf(s.id) >= 0;
+            return '<label class="svc-pick' + (on ? ' on' : '') + '">' +
+              '<input type="checkbox" ' + (on ? 'checked' : '') +
+              ' data-dev-check="' + esc(d.ip) + '" data-svc-check="' + s.id + '">' +
+              '<span><b>' + esc(s.name) + '</b><small>' +
+              esc((s.ports || []).join(', ')) +
+              (s.risky ? ' · ⚠ 系统类' : '') + '</small></span></label>';
+          }).join('')
+        : '<div class="empty" style="padding:10px">服务清单是空的，先去上面添加</div>';
+      var ports = [];
+      svcs.forEach(function(s){
+        if (picked.indexOf(s.id) >= 0)
+          (s.ports || []).forEach(function(p){ ports.push(p); });
+      });
+      ports = ports.filter(function(p, i, a){ return a.indexOf(p) === i; })
+                   .sort(function(a, b){ return a - b; });
+      return '<div class="dev-row">' +
+        '<div class="dev-head"><div class="dev-title">' +
+          '<span class="dot" style="background:' +
+            (d.online ? 'var(--green)' : 'var(--dim)') + '"></span>' +
+          '<b>' + esc(d.hostname || '未知设备') + '</b>' +
+          '<span class="mono" style="color:var(--blue)">' + esc(d.ip) + '</span>' +
+          (d.online ? '<span class="tag tag-allow">在线</span>'
+                    : '<span class="tag tag-off">未在线</span>') +
+          (d.expired ? '<span class="tag tag-deny">已过期</span>' : '') +
+          (d.note ? '<span style="color:var(--dim);font-size:12px">' + esc(d.note) + '</span>' : '') +
+        '</div><div class="ops">' +
+          '<span style="font-size:12px;color:var(--dim);align-self:center">' +
+            fmtLeft(d.remaining) + '</span>' +
+          '<button class="btn-s" data-dev-clear="' + esc(d.ip) + '">全部取消</button>' +
+          (d.cid ? '<button class="btn-d btn-s" data-dev-revoke="' + esc(d.cid) + '">吊销</button>' : '') +
+        '</div></div>' +
+        '<div class="dev-note">当前放行：<b style="color:' +
+          (ports.length ? 'var(--green)' : 'var(--red)') + '">' +
+          (ports.length ? esc(ports.join(', ')) : '无 · 所有端口都不可访问') +
+        '</b></div>' +
+        '<div class="svc-grid">' + chips + '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  function renderSecret(){
+    var box = $('secret-box');
+    if (!box) return;
+    box.innerHTML =
+      '<div class="secret-row"><span class="k">当前网络主密码</span>' +
+      '<span class="v" id="ns-current">' + (state._secret ? esc(state._secret) : '••••••••••••') + '</span>' +
+      '<button class="btn-s" data-secret="show">显示</button> ' +
+      '<button class="btn-s" data-secret="copy">复制主密码（勿发访客）</button></div>' +
+      '<div class="secret-row"><span class="k">谁会用到</span>' +
+      '<span style="font-size:12.5px;color:var(--dim);line-height:1.8">' +
+      '只有你自己信任的固定设备用「网络名 + 主密码」连接；临时访客走独立通行证，' +
+      '全程拿不到主密码。改动只影响固定设备。</span></div>';
+  }
+
+  function renderIpOptions(){
+    var sel = $('ip');
+    if (!sel) return;
+    var cur = sel.value, seen = {};
+    var opts = ['<option value="">选择设备（自动带出 IP）</option>'];
+    (state.devices || []).forEach(function(d){
+      if (seen[d.ip]) return;
+      seen[d.ip] = 1;
+      opts.push('<option value="' + esc(d.ip) + '">' +
+        esc(d.hostname || '设备') + ' · ' + esc(d.ip) + '（已准入）</option>');
+    });
+    (state.nodes || []).forEach(function(n){
+      if (seen[n.ip]) return;
+      seen[n.ip] = 1;
+      opts.push('<option value="' + esc(n.ip) + '">' +
+        esc(n.hostname || '节点') + ' · ' + esc(n.ip) + '（在线）</option>');
+    });
+    opts.push('<option value="__custom__">手动输入 IP…</option>');
+    sel.innerHTML = opts.join('');
+    if (cur && (seen[cur] || cur === '__custom__')) sel.value = cur;
+  }
+
+  function openApprove(req){
+    approveReq = req;
+    var f = $('approve-frame');
+    f.src = '/approve.html?rid=' + encodeURIComponent(req.id || '');
+    $('approve-modal').classList.add('show');
+  }
+  function closeApprove(){
+    $('approve-modal').classList.remove('show');
+    try { $('approve-frame').src = 'about:blank'; } catch (e) {}
+    approveReq = null;
+  }
+  window.addEventListener('message', function(ev){
+    var f = $('approve-frame');
+    if (!f || !f.contentWindow || ev.source !== f.contentWindow) return;
+    if (ev.origin && ev.origin !== location.origin) return;
+    var d = ev.data || {};
+    if (d.type === 'easylink-ready'){
+      f.contentWindow.postMessage({
+        type: 'easylink-init',
+        request: approveReq,
+        defaultHours: parseFloat($('admit-ttl').value) || 24,
+        joinTtl: (state.join_ticket || {}).ttl || 600,
+        services: state.services || []
+      }, location.origin);
+    } else if (d.type === 'easylink-submit'){
+      api('/api/admit/approve', {method:'POST', body:{
+        rid: d.rid, ttl: d.ttl, services: d.services,
+        mesh_ip: d.mesh_ip || '', extra_ports: d.extra_ports || '',
+        starred: d.starred, note: d.note
+      }}).then(function(j){
+        if (bad(j)){
+          fail(j);
+          try { f.contentWindow.postMessage(
+            {type:'easylink-error', error: j.error}, location.origin); } catch (e) {}
+          return;
+        }
+        closeApprove();
+        if (j.warning){
+          toast('已批准，但注意：' + j.warning, true);
+        } else {
+          toast('已批准 · 组网 IP ' + (j.mesh_ip || '未分配') +
+                ' · 有效期 ' + (Math.round(d.ttl / 360) / 10) + ' 小时' +
+                ' · 放行 ' + ((j.granted_ports || []).length) + ' 个端口');
+        }
+        refresh();
+      }).catch(function(){
+        toast('批准失败', true);
+        try { f.contentWindow.postMessage(
+          {type:'easylink-error', error:'网络异常，批准请求未完成，请重试'}, location.origin); } catch (e) {}
+      });
+    } else if (d.type === 'easylink-cancel'){
+      closeApprove();
+    }
+  });
+
+  function renderAll(){
+    renderStats(); renderNodes(); renderJoin(); renderAdmit(); renderRules();
+    renderGuest(); renderExposure(); renderProtected(); renderLinks();
+    renderAudit(); renderServices(); renderDevices(); renderApproved(); renderSecret();
+    renderIpOptions(); renderPresets(); renderTicketClock();
+  }
+
+  var _rfSeq = 0, _rfLastErr = 0, _rfTimer = null;
+  function refresh(){
+    if (document.hidden) return Promise.resolve();
+    var my = ++_rfSeq;
+    return api('/api/state').then(function(d){
+      if (my !== _rfSeq) return;              // 只认最新一次请求，旧快照不覆盖新状态
+      if (!d || d.error) throw new Error((d && d.error) || 'bad state');
+      var keepSec = state._secret;
+      state = d;
+      state._secret = keepSec;
+      $('mode').value = d.mode;
+      renderAll();
+    }).catch(function(){
+      if (my !== _rfSeq) return;
+      var t = Date.now();
+      if (t - _rfLastErr > 15000){ _rfLastErr = t; toast('状态刷新失败，正在自动重试…', true); }
+      clearTimeout(_rfTimer);
+      _rfTimer = setTimeout(refresh, 3000);   // 失败 3 秒后自动重试，不等 5 秒轮询
+    });
+  }
+  window.__aclRefresh = refresh;
+
+  // ---------- 事件 ----------
+  $('mode').addEventListener('change', function(){
+    var m = this.value, self = this;
+    var txt = m === 'whitelist'
+      ? '切换为「默认拒绝」：未登记设备一律拦截，只放行列表里标记「允许」的 IP。\n' +
+        '已准入的访客设备不受影响（仍是勾选才放行）。确定？'
+      : '切换为「默认放行」：未登记设备按系统默认处理，只拦截列表里标记「禁止」的 IP。\n' +
+        '已准入的访客设备仍会强制默认拒绝。确定？';
+    if (!confirm(txt)) { self.value = state.mode; return; }
+    api('/api/mode', {method:'POST', body:{mode:m}}).then(function(j){
+      if (bad(j)) { fail(j); self.value = state.mode; return; }
+      toast('已切换为' + (m === 'whitelist' ? '默认拒绝' : '默认放行'));
+      refresh();
+    }).catch(function(){ toast('切换失败', true); });
+  });
+
+  $('nodes').addEventListener('click', function(e){
+    var btn = e.target.closest ? e.target.closest('button') : e.target;
+    if (!btn || btn.disabled) return;
+    var ban = btn.getAttribute('data-ban');
+    var allow = btn.getAttribute('data-allow');
+    var undo = btn.getAttribute('data-undo');
+    if (undo){
+      var act = btn.getAttribute('data-undo-action');
+      var now = Date.now()/1000;
+      var hits = (state.rules || []).filter(function(r){
+        return r.ip === undo && r.action === act && r.scope !== 'only' &&
+               r.origin !== 'grant' && r.enabled !== false &&
+               (!r.expires_at || r.expires_at > now);
+      });
+      if (!hits.length){ toast('没有可撤销的快速规则'); refresh(); return; }
+      if (!confirm('撤销对 ' + undo + ' 的「' + (act === 'deny' ? '禁止' : '允许') +
+                   '全部端口」快速规则？\n该 IP 的其他端口规则不受影响。')) return;
+      btn.disabled = true;
+      Promise.all(hits.map(function(r){
+        return api('/api/rules/' + encodeURIComponent(r.id), {method:'DELETE'})
+          .catch(function(){ return {error:'网络错误'}; });
+      })).then(function(res){
+        var err = res.filter(function(x){ return bad(x); })[0];
+        if (err) { fail(err); } else { toast('已撤销 ' + undo + ' 的快速规则'); }
+        refresh();
+      });
+      return;
+    }
+    if (ban){
+      if (!confirm('禁止 ' + ban + ' 访问本机全部端口？\n可随时删除规则恢复。')) return;
+      btn.disabled = true;
+      api('/api/rules', {method:'POST', body:{ip:ban, action:'deny', scope:'all',
+        note:'从在线列表封禁', ttl:null}}).then(function(j){
+        if (bad(j)) { fail(j); btn.disabled = false; return; }
+        toast(j.unchanged ? (ban + ' 已经是禁止状态') : ('已禁止 ' + ban + ' 访问全部端口'));
+        refresh();
+      }).catch(function(){ toast('操作失败', true); btn.disabled = false; refresh(); });
+    }
+    if (allow){
+      var managed = !!(state.managed && state.managed[allow]);
+      if (managed && !confirm('注意：' + allow + ' 是已准入访客设备。\n放行「全部端口」会绕过「勾选才放行」的默认拒绝，\n等于把整台服务器暴露给它。\n\n确定要允许全部端口吗？（更推荐到「设备与服务」里勾选具体服务）')) return;
+      btn.disabled = true;
+      api('/api/rules', {method:'POST', body:{ip:allow, action:'allow', scope:'all',
+        note:'从在线列表放行', ttl:null, confirm_full: managed ? true : undefined}}).then(function(j){
+        if (bad(j)) { fail(j); btn.disabled = false; return; }
+        toast(j.unchanged ? (allow + ' 已经是允许状态') : ('已允许 ' + allow + ' 访问全部端口'));
+        refresh();
+      }).catch(function(){ toast('操作失败', true); btn.disabled = false; refresh(); });
+    }
+  });
+
+  $('rules').addEventListener('click', function(e){
+    var del = e.target.getAttribute('data-del');
+    var tog = e.target.getAttribute('data-toggle');
+    var ed  = e.target.getAttribute('data-edit');
+    function find(id){ return state.rules.filter(function(x){ return x.id === id; })[0]; }
+    if (del){
+      var r = find(del);
+      if (!r){ toast('规则已不存在，正在刷新…', true); refresh(); return; }
+      if (!confirm('删除 ' + r.ip + ' 的这条规则？')) return;
+      api('/api/rules/'+del, {method:'DELETE'}).then(function(j){
+        if (bad(j)) { fail(j); return; }
+        toast('已删除'); refresh();
+      }).catch(function(){ toast('删除失败', true); });
+    }
+    if (tog){
+      var r2 = find(tog);
+      if (!r2){ toast('规则已不存在，正在刷新…', true); refresh(); return; }
+      var now2 = Date.now()/1000;
+      if (r2.expires_at && r2.expires_at <= now2){
+        openRuleModal(r2, true); return;   // 已过期：重新设有效期，而不是假装启用
+      }
+      api('/api/rules/'+tog, {method:'PUT',
+        body:{enabled: !(r2.enabled !== false)}}).then(function(j){
+        if (bad(j)) { fail(j); refresh(); return; }
+        toast(r2.enabled !== false ? '已停用' : '已启用');
+        refresh();
+      }).catch(function(){ toast('操作失败', true); refresh(); });
+    }
+    if (ed){
+      var re = find(ed);
+      if (!re){ toast('规则已不存在，正在刷新…', true); refresh(); return; }
+      openRuleModal(re);
+    }
+  });
+
+  function openRuleModal(r, renew){
+    editing = r.id;
+    $('rm-title').textContent = renew ? '规则已过期 · 重新设置有效期' : '修改规则';
+    $('rm-ip').textContent = r.ip;
+    $('rm-action').value = r.action;
+    $('rm-scope').value = r.scope;
+    $('rm-ports').value = (r.ports || []).join(',');
+    $('rm-note').value = r.note || '';
+    var leftH = r.expires_at ? (r.expires_at - Date.now()/1000) / 3600 : null;
+    $('rm-ttl').value = leftH == null ? '' : (leftH > 0 ? (Math.round(leftH * 100) / 100) : '');
+    $('rule-modal').classList.add('show');
+  }
+  function closeRule(){ $('rule-modal').classList.remove('show'); editing = null; }
+  $('rm-cancel').addEventListener('click', closeRule);
+  $('rule-modal').addEventListener('click', function(e){ if (e.target === this) closeRule(); });
+  $('rm-ok').addEventListener('click', function(){
+    if (!editing) return;
+    var ttlH = $('rm-ttl').value.trim();
+    var ttlSec = null;
+    if (ttlH !== ''){
+      var hv = parseFloat(ttlH);
+      if (!isFinite(hv) || hv <= 0){
+        toast('有效期要填大于 0 的小时数；想永久有效请留空', true); return;
+      }
+      ttlSec = Math.round(hv * 3600);
+      if (ttlSec < 60) ttlSec = 60;
+    }
+    var body = {
+      action: $('rm-action').value,
+      scope: $('rm-scope').value,
+      ports: $('rm-ports').value,
+      note: $('rm-note').value,
+      ttl: ttlSec
+    };
+    if (body.scope === 'only' && !body.ports.trim()){ toast('请填写端口', true); return; }
+    api('/api/rules/'+editing, {method:'PUT', body:body}).then(function(j){
+      if (bad(j)) { fail(j); return; }
+      closeRule(); toast('已保存'); refresh();
+    }).catch(function(){ toast('保存失败', true); });
+  });
+
+  $('search').addEventListener('input', renderRules);
+
+  $('ttl-row').addEventListener('click', function(e){
+    var b = e.target.closest('button');
+    if (!b) return;
+    Array.prototype.forEach.call(this.children, function(x){ x.classList.remove('on'); });
+    b.classList.add('on');
+    ttl = b.getAttribute('data-ttl') || null;
+  });
+
+  $('presets').addEventListener('click', function(e){
+    var b = e.target.closest('button');
+    if (!b) return;
+    var ports = b.getAttribute('data-p');
+    var cur = $('ports').value.trim();
+    var merged = cur ? (cur + ',' + ports) : ports;
+    var uniq = [];
+    merged.split(',').forEach(function(x){
+      x = x.trim();
+      if (x && uniq.indexOf(x) < 0) uniq.push(x);
+    });
+    $('ports').value = uniq.join(',');
+    $('scope').value = 'only';
+    b.classList.add('on');
+  });
+
+  $('scope').addEventListener('change', function(){
+    var only = this.value === 'only';
+    $('ports').disabled = !only;
+    $('ports').style.opacity = only ? 1 : .4;
+  });
+
+  $('form-add').addEventListener('submit', function(e){
+    e.preventDefault();
+    var ip = ($('ip').value || '').trim();
+    if (ip === '__custom__') ip = (prompt('输入这台设备的组网 IP：', '') || '').trim();
+    if (!ip) { toast('先选一台设备，或手动输入 IP', true); return; }
+    var scope = $('scope').value;
+    if (scope === 'only' && !$('ports').value.trim()){ toast('请填写端口', true); return; }
+    api('/api/rules', {method:'POST', body:{
+      ip: ip, action: $('action').value, scope: scope,
+      ports: $('ports').value, note: $('note').value.trim(),
+      ttl: ttl ? parseInt(ttl, 10) : null
+    }}).then(function(j){
+      if (bad(j)) { fail(j); return; }
+      toast('已添加 ' + ip);
+      $('ip').value = ''; $('note').value = '';
+      refresh();
+    }).catch(function(){ toast('添加失败', true); });
+  });
+
+  $('btn-clear').addEventListener('click', function(){
+    var manual = (state.rules || []).filter(function(r){ return r.origin !== 'grant'; });
+    if (!manual.length) { toast('没有手工规则可清空（设备授权规则请到「② 设备与服务」取消勾选）'); return; }
+    if (!confirm('清空 ' + manual.length + ' 条手工规则？\n不动「设备与服务」里勾选生成的自动授权规则，当前模式也不变。')) return;
+    Promise.all(manual.map(function(r){
+      return api('/api/rules/'+encodeURIComponent(r.id), {method:'DELETE'})
+        .catch(function(){ return {error:'网络错误'}; });
+    })).then(function(res){
+      var err = res.filter(function(x){ return bad(x); })[0];
+      toast(err ? '部分规则删除失败' : '已清空手工规则', !!err);
+      refresh();
+    });
+  });
+
+  $('protected').addEventListener('click', function(e){
+    var ip = e.target.getAttribute('data-unprot');
+    if (!ip) return;
+    if (!confirm('把 ' + ip + ' 移出保护名单？\n移除后它就可以被封禁了。')) return;
+    api('/api/protected/'+ip, {method:'DELETE'}).then(function(j){
+      if (bad(j)) { fail(j); return; }
+      toast('已移除'); refresh();
+    }).catch(function(){ toast('操作失败', true); });
+  });
+
+  $('form-prot').addEventListener('submit', function(e){
+    e.preventDefault();
+    var ip = $('prot-ip').value.trim();
+    if (!ip) return;
+    api('/api/protected', {method:'POST', body:{ip:ip, note:$('prot-note').value.trim()}})
+      .then(function(j){
+        if (bad(j)) { fail(j); return; }
+        toast('已加入保护');
+        $('prot-ip').value = ''; $('prot-note').value = '';
+        refresh();
+      }).catch(function(){ toast('添加失败', true); });
+  });
+
+  // 准入审批
+  $('pending').addEventListener('click', function(e){
+    var ap = e.target.getAttribute('data-approve');
+    var rj = e.target.getAttribute('data-reject');
+    if (ap){
+      // 一次弹窗里配完端口 / 有效期 / 常用设置，确认后才真正签发通行证
+      var row = ((state.admit && state.admit.pending) || []).filter(function(x){
+        return x.id === ap;
+      })[0] || {id: ap, hostname: '未知设备', ip: '', note: ''};
+      openApprove(row);
+    }
+    if (rj){
+      if (!confirm('拒绝这条申请？')) return;
+      api('/api/admit/reject', {method:'POST', body:{rid:rj}}).then(function(j){
+        if (bad(j)) { fail(j); return; }
+        toast('已拒绝');
+        refresh();
+      }).catch(function(){ toast('操作失败', true); });
+    }
+  });
+
+  function joinBoxClick(e){
+    var cp = e.target.getAttribute('data-copy');
+    if (cp) { copyText(cp); return; }
+    if (e.target.getAttribute('data-guest-json')) {
+      fetch('/api/join/guest').then(function(r){ return r.json(); }).then(function(d){
+        copyText(JSON.stringify(d), '已复制访客接入 JSON，发给对方直接粘贴即可');
+        state.join_ticket = state.join_ticket || {};
+        if (d.valid_until) state.join_ticket.valid_until = d.valid_until;
+        if (d.ticket) state.join_ticket.ticket = d.ticket;
+        if (d.admit_url) state.join_ticket.admit_url = d.admit_url;
+        renderTicketClock();
+      }).catch(function(){ toast('复制失败，请重试', true); });
+      return;
+    }
+    if (e.target.getAttribute('data-guest-url')) {
+      fetch('/api/join/guest').then(function(r){ return r.json(); }).then(function(d){
+        var u = (d.admit_url || '').replace(/\/+$/, '');
+        if (!u){ toast('读不到申请地址', true); return; }
+        copyText(u + '?t=' + encodeURIComponent(d.ticket || ''),
+                 '已复制申请地址（含时变票据），粘进客户端即可');
+        state.join_ticket = state.join_ticket || {};
+        if (d.valid_until) state.join_ticket.valid_until = d.valid_until;
+        if (d.ticket) state.join_ticket.ticket = d.ticket;
+        renderTicketClock();
+      }).catch(function(){ toast('复制失败，请重试', true); });
+      return;
+    }
+    var sec = e.target.getAttribute('data-secret');
+    if (!sec) return;
+    getSecret(function(v){
+      if (!v) { toast('读不到网络主密码', true); return; }
+      if (sec === 'show') {
+        var el = $('ns-current');
+        if (el) el.textContent = v;
+      } else {
+        copyText(v, '网络主密码已复制');
+      }
+    });
+  }
+  $('join-box').addEventListener('click', joinBoxClick);
+  $('secret-box').addEventListener('click', joinBoxClick);
+
+  // ---------- 服务清单：生成 / 添加 / 编辑 / 启停 / 删除 ----------
+  var editingSvc = null;
+  function resetSvcForm(){
+    editingSvc = null;
+    $('svc-name').value = ''; $('svc-ports').value = ''; $('svc-note').value = '';
+    var b = $('form-service').querySelector('button[type="submit"]');
+    if (b) b.textContent = '加入清单';
+  }
+  // ---------- 服务发现：预览勾选 + 手动补端口 ----------
+  var discCands = [];
+  function closeDiscover(){ $('discover-modal').classList.remove('show'); }
+  function renderDisc(){
+    if (!discCands.length){
+      $('disc-list').innerHTML = '<div class="empty" style="padding:16px">' +
+        '没扫到监听端口，直接在下面填端口号即可</div>';
+    } else {
+      $('disc-list').innerHTML = discCands.map(function(c, i){
+        var tag = c.known ? '<span class="tag tag-deny">已在清单</span>'
+                : c.risky ? '<span class="tag tag-lock tag-r">系统类</span>'
+                : c.local_only ? '<span class="tag tag-r">仅本机</span>'
+                : '<span class="tag tag-p">建议加入</span>';
+        return '<div class="cand">' +
+          '<input type="checkbox" data-di="' + i + '" ' +
+            (c.on && !c.known ? 'checked ' : '') + (c.known ? 'disabled' : '') + '>' +
+          '<span class="p">' + c.port + '</span>' +
+          '<span class="n">' + esc(c.proc || c.suggest || '自定义端口') +
+            (c.custom ? ' <span class="tag tag-p">手动填写</span>' : '') + '</span>' +
+          '<span class="h">' + esc(c.host || (c.custom ? '未在监听' : '—')) + '</span>' +
+          tag + '</div>';
+      }).join('');
+    }
+    var n = discCands.filter(function(c){ return c.on && !c.known; }).length;
+    $('disc-count').textContent = '将加入 ' + n +
+      ' 个端口到服务清单（加入后仍要在批准时勾选才会放行）';
+    $('disc-ok').disabled = !n;
+  }
+  function openDiscover(){
+    $('disc-custom').value = '';
+    discCands = [];
+    $('disc-list').innerHTML = '<div class="empty" style="padding:16px">正在扫描监听端口…</div>';
+    $('disc-count').textContent = '';
+    $('discover-modal').classList.add('show');
+    api('/api/services/candidates').then(function(d){
+      if (d.error){ fail(d); closeDiscover(); return; }
+      discCands = (d.candidates || []).map(function(c){
+        return {port:c.port, proc:c.proc, host:c.host, hosts:c.hosts || [],
+                local_only:!!c.local_only, known:!!c.known, risky:!!c.risky,
+                suggest:c.suggest, custom:false,
+                on: !c.known && !c.risky && !c.local_only};
+      });
+      renderDisc();
+    }).catch(function(){
+      $('disc-list').innerHTML = '<div class="empty" style="padding:16px">' +
+        '扫描失败，可以在下面直接填端口</div>';
+    });
+  }
+  $('btn-discover').addEventListener('click', openDiscover);
+  $('btn-resend').addEventListener('click', function(){
+    fetch('/api/join/guest').then(function(r){ return r.json(); }).then(function(d){
+      copyText(JSON.stringify(d), '已复制新的访客接入 JSON，发给对方让他重新申请');
+      renderTicketClock();
+    }).catch(function(){ toast('复制失败，请重试', true); });
+  });
+  $('disc-list').addEventListener('change', function(e){
+    var i = e.target.getAttribute('data-di');
+    if (i === null) return;
+    discCands[parseInt(i, 10)].on = e.target.checked;
+    renderDisc();
+  });
+  $('disc-add-custom').addEventListener('click', function(){
+    var raw = $('disc-custom').value.trim();
+    if (!raw){ toast('先填端口号', true); return; }
+    var parts = raw.split(/[,，\s]+/).filter(function(x){ return x; });
+    var bad = parts.filter(function(x){
+      return !/^\d+$/.test(x) || parseInt(x, 10) < 1 || parseInt(x, 10) > 65535; });
+    if (bad.length){ toast('端口不合法：' + bad.join(', '), true); return; }
+    var have = {};
+    discCands.forEach(function(c){ have[c.port] = 1; });
+    (state.services || []).forEach(function(s){
+      (s.ports || []).forEach(function(p){ have[p] = 1; }); });
+    var n = 0;
+    parts.forEach(function(x){
+      var p = parseInt(x, 10);
+      if (have[p]) return;
+      discCands.push({port:p, proc:'手动填写的端口', host:'', hosts:[],
+                      local_only:false, known:false, risky:false,
+                      suggest:'端口 ' + p, custom:true, on:true});
+      have[p] = 1; n++;
+    });
+    $('disc-custom').value = '';
+    renderDisc();
+    toast(n ? ('已把 ' + n + ' 个端口加进预览，确认勾选后点「加入所选」')
+            : '这些端口已经在预览或清单里了');
+  });
+  $('disc-ok').addEventListener('click', function(){
+    var pick = discCands.filter(function(c){ return c.on && !c.known; });
+    if (!pick.length){ toast('还没勾选端口', true); return; }
+    var names = {};
+    pick.forEach(function(c){ if (c.custom) names[String(c.port)] = '端口 ' + c.port; });
+    var self = this; self.disabled = true;
+    api('/api/services/discover', {method:'POST', body:{
+      ports: pick.map(function(c){ return c.port; }), names: names
+    }}).then(function(j){
+      self.disabled = false;
+      if (bad(j)){ fail(j); return; }
+      closeDiscover();
+      toast('已加入 ' + (j.added || 0) + ' 个服务，批准弹窗里现在能勾到了');
+      refresh();
+    }).catch(function(){ self.disabled = false; toast('加入失败', true); });
+  });
+  $('disc-cancel').addEventListener('click', closeDiscover);
+  $('discover-modal').addEventListener('click', function(e){
+    if (e.target === this) closeDiscover();
+  });
+  $('form-service').addEventListener('submit', function(e){
+    e.preventDefault();
+    var body = {
+      name: $('svc-name').value.trim(),
+      ports: $('svc-ports').value.trim(),
+      note: $('svc-note').value.trim()
+    };
+    if (!body.name || !body.ports){ toast('名称和端口都要填', true); return; }
+    var url = editingSvc ? '/api/services/' + editingSvc : '/api/services';
+    api(url, {method:'POST', body:body}).then(function(j){
+      if (bad(j)){ fail(j); return; }
+      var wasEdit = !!editingSvc;
+      resetSvcForm();
+      toast(wasEdit ? '服务已更新' : '已加入服务清单');
+      refresh();
+    }).catch(function(){ toast('保存失败', true); });
+  });
+  $('services').addEventListener('click', function(e){
+    var id, s = state.services || [];
+    function find(x){ return s.filter(function(y){ return y.id === x; })[0] || {}; }
+    id = e.target.getAttribute('data-svc-toggle');
+    if (id){
+      var cur = find(id);
+      api('/api/services/' + id, {method:'PUT',
+        body:{name:cur.name, ports:(cur.ports||[]).join(','),
+              note:cur.note, enabled:!(cur.enabled === false)}}).then(function(j){
+        if (bad(j)){ fail(j); return; }
+        refresh();
+      }).catch(function(){ toast('操作失败', true); });
+      return;
+    }
+    id = e.target.getAttribute('data-svc-edit');
+    if (id){
+      var ed = find(id);
+      editingSvc = id;
+      $('svc-name').value = ed.name || '';
+      $('svc-ports').value = (ed.ports || []).join(',');
+      $('svc-note').value = ed.note || '';
+      var b = $('form-service').querySelector('button[type="submit"]');
+      if (b) b.textContent = '保存修改';
+      $('svc-name').focus();
+      return;
+    }
+    id = e.target.getAttribute('data-svc-del');
+    if (id){
+      if (!confirm('从服务清单删除「' + (find(id).name || id) + '」？\n' +
+                   '所有设备上关于它的勾选会一起取消。')) return;
+      api('/api/services/' + id, {method:'DELETE'}).then(function(j){
+        if (bad(j)){ fail(j); return; }
+        toast('已删除'); refresh();
+      }).catch(function(){ toast('删除失败', true); });
+    }
+  });
+
+  // ---------- 已批准准入：勾选即时放行（含历史孤儿单） ----------
+  $('approved').addEventListener('change', function(e){
+    var ip = e.target.getAttribute('data-appr-check');
+    var sid = e.target.getAttribute('data-svc-check');
+    if (!ip || !sid) return;
+    var rid = e.target.getAttribute('data-appr-rid') || '';
+    var dev = (state.approved || []).filter(function(x){ return x.rid === rid; })[0];
+    if (!dev) { toast('设备状态已变化，正在刷新…', true); refresh(); return; }
+    if (grantBusy[ip]){ e.target.checked = (dev.services || []).indexOf(sid) >= 0;
+      toast('正在保存上一项授权，请稍候…', true); return; }
+    grantBusy[ip] = true;
+    var picked = (dev.services || []).slice();
+    var i = picked.indexOf(sid);
+    if (e.target.checked && i < 0) picked.push(sid);
+    if (!e.target.checked && i >= 0) picked.splice(i, 1);
+    api('/api/devices/grant', {method:'POST',
+      body:{ip:ip, services:picked, rid:rid}})
+      .then(function(j){
+        grantBusy[ip] = false;
+        if (bad(j)){ fail(j); refresh(); return; }
+        dev.services = picked;
+        if (j.grants && typeof j.grants === 'object') state.grants = j.grants;
+        toast(picked.length ? '已放行 ' + j.granted_ports.length + ' 个端口'
+                            : '已取消全部放行：所有端口不可访问');
+        refresh();
+      }).catch(function(){ grantBusy[ip] = false; toast('保存失败', true); refresh(); });
+  });
+  $('approved').addEventListener('click', function(e){
+    var ip = e.target.getAttribute('data-appr-clear');
+    var cid = e.target.getAttribute('data-dev-revoke');
+    if (ip){
+      var rid = e.target.getAttribute('data-appr-rid') || '';
+      api('/api/devices/grant', {method:'POST',
+        body:{ip:ip, services:[], rid:rid}})
+        .then(function(j){
+          if (bad(j)){ fail(j); return; }
+          toast('已取消该设备的全部放行'); refresh();
+        }).catch(function(){ toast('操作失败', true); });
+      return;
+    }
+    if (cid && confirm('吊销这张通行证？设备会立刻掉线，组网 IP 与授权一起回收。')){
+      api('/api/admit/revoke', {method:'POST', body:{cid:cid}}).then(function(j){
+        if (bad(j)){ fail(j); return; }
+        toast('已吊销'); refresh();
+      }).catch(function(){ toast('操作失败', true); });
+    }
+  });
+
+  // ---------- 设备列表：勾选即时放行 / 全部取消 / 吊销 ----------
+  $('devices').addEventListener('change', function(e){
+    var ip = e.target.getAttribute('data-dev-check');
+    var sid = e.target.getAttribute('data-svc-check');
+    if (!ip || !sid) return;
+    var dev = (state.devices || []).filter(function(x){ return x.ip === ip; })[0];
+    if (!dev) { toast('设备状态已变化，正在刷新…', true); refresh(); return; }
+    if (grantBusy[ip]){ e.target.checked = (dev.services || []).indexOf(sid) >= 0;
+      toast('正在保存上一项授权，请稍候…', true); return; }
+    grantBusy[ip] = true;
+    var picked = (dev.services || []).slice();
+    var i = picked.indexOf(sid);
+    if (e.target.checked && i < 0) picked.push(sid);
+    if (!e.target.checked && i >= 0) picked.splice(i, 1);
+    api('/api/devices/grant', {method:'POST', body:{ip:ip, services:picked}})
+      .then(function(j){
+        grantBusy[ip] = false;
+        if (bad(j)){ fail(j); refresh(); return; }
+        dev.services = picked;
+        if (j.grants && typeof j.grants === 'object') state.grants = j.grants;
+        toast(picked.length ? '已放行 ' + j.granted_ports.length + ' 个端口'
+                            : '已取消全部放行：所有端口不可访问');
+        refresh();
+      }).catch(function(){ grantBusy[ip] = false; toast('保存失败', true); refresh(); });
+  });
+  $('devices').addEventListener('click', function(e){
+    var ip = e.target.getAttribute('data-dev-clear');
+    if (ip){
+      api('/api/devices/grant', {method:'POST', body:{ip:ip, services:[]}})
+        .then(function(j){
+          if (bad(j)){ fail(j); return; }
+          toast('已取消该设备的全部放行'); refresh();
+        }).catch(function(){ toast('操作失败', true); });
+      return;
+    }
+    var cid = e.target.getAttribute('data-dev-revoke');
+    if (cid && confirm('吊销这张通行证？设备会立刻掉线，组网 IP 与授权一起回收。')){
+      api('/api/admit/revoke', {method:'POST', body:{cid:cid}}).then(function(j){
+        if (bad(j)){ fail(j); return; }
+        toast('已吊销'); refresh();
+      }).catch(function(){ toast('操作失败', true); });
+    }
+  });
+
+  // ---------- 设置页：变更网络主密码 ----------
+  function saveNetworkSecret(restart){
+    var n = $('ns-new').value, n2 = $('ns-new2').value;
+    if (n.length < 8){ toast('新主密码至少 8 位', true); return; }
+    if (n !== n2){ toast('两次输入不一致', true); return; }
+    if (!$('ns-confirm').checked){
+      toast('请先勾选风险确认', true); return;
+    }
+    if (!confirm(restart
+      ? '将写入新主密码并在 8 秒后重启 easytier，组网会短暂中断。\n' +
+        '确认云控制台 WebShell 可用、且能逐台更新固定设备？'
+      : '只写入配置、暂不重启。需要你自己在 WebShell 执行 systemctl restart easytier 才生效。\n确定？'))
+      return;
+    api('/api/network-secret', {method:'POST',
+      body:{secret:n, confirm:true, restart:!!restart}}).then(function(j){
+      if (bad(j)){ fail(j); return; }
+      $('ns-new').value = ''; $('ns-new2').value = '';
+      $('ns-confirm').checked = false;
+      state._secret = null;
+      toast(j.message || '已保存');
+      renderSecret();
+      refresh();
+    }).catch(function(){ toast('保存失败', true); });
+  }
+  $('ns-save').addEventListener('click', function(){ saveNetworkSecret(false); });
+  $('ns-restart').addEventListener('click', function(){ saveNetworkSecret(true); });
+  $('form-secret').addEventListener('submit', function(e){ e.preventDefault(); });
+
+  $('creds').addEventListener('click', function(e){
+    var cp = e.target.getAttribute('data-copy');
+    if (cp){
+      var ta = document.createElement('textarea');
+      ta.value = cp;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (err) {}
+      document.body.removeChild(ta);
+      toast(ok ? '凭据已复制，粘贴到客户端的「凭据」栏' : '复制失败，请手动选中', !ok);
+      return;
+    }
+    var rv = e.target.getAttribute('data-revoke');
+    if (!rv) return;
+    if (!confirm('吊销这张通行证？持有它的设备会立刻掉线。')) return;
+    api('/api/admit/revoke', {method:'POST', body:{cid:rv}}).then(function(j){
+      if (bad(j)) { fail(j); return; }
+      toast('已吊销');
+      refresh();
+    }).catch(function(){ toast('操作失败', true); });
+  });
+
+  $('bans').addEventListener('click', function(e){
+    var ip = e.target.getAttribute('data-unban');
+    if (!ip) return;
+    api('/api/admit/ban/' + encodeURIComponent(ip), {method:'DELETE'}).then(function(j){
+      if (bad(j)) { fail(j); return; }
+      toast('已解封');
+      refresh();
+    }).catch(function(){ toast('操作失败', true); });
+  });
+
+  // 密码
+  function closePwd(){ $('pwd-modal').classList.remove('show'); }
+  $('btn-pwd').addEventListener('click', function(){
+    $('pwd-old').value = ''; $('pwd-new').value = ''; $('pwd-new2').value = '';
+    $('pwd-modal').classList.add('show');
+    setTimeout(function(){ $('pwd-old').focus(); }, 50);
+  });
+  $('pwd-cancel').addEventListener('click', closePwd);
+  $('pwd-modal').addEventListener('click', function(e){ if (e.target === this) closePwd(); });
+  $('pwd-ok').addEventListener('click', function(){
+    var o = $('pwd-old').value, n = $('pwd-new').value, n2 = $('pwd-new2').value;
+    if (!o) { toast('请输入当前密码', true); return; }
+    if (n.length < 8) { toast('新密码至少 8 位', true); return; }
+    if (n !== n2) { toast('两次输入不一致', true); return; }
+    api('/api/password', {method:'POST', body:{old:o, new:n}}).then(function(j){
+      if (bad(j)) { fail(j); return; }
+      closePwd();
+      toast('密码已修改，请用新密码重新登录');
+      setTimeout(function(){ location.reload(); }, 1600);
+    }).catch(function(){ toast('修改失败', true); });
+  });
+  document.addEventListener('keydown', function(e){
+    if (e.key !== 'Escape') return;
+    closePwd(); closeRule(); closeApprove(); closeDiscover();
+  });
+  $('approve-modal').addEventListener('click', function(e){
+    if (e.target === this) closeApprove();
+  });
+
+  setInterval(function(){
+    var now = Date.now()/1000;
+    document.querySelectorAll('.wait-left').forEach(function(el){
+      var u = parseFloat(el.getAttribute('data-until')) || 0;
+      el.textContent = fmtWait(u - now);
+      if (u - now < 60) el.style.color = 'var(--red)';
+    });
+    state.rules.forEach(function(r){
+      var cell = document.querySelector('[data-left="'+r.id+'"]');
+      if (cell) cell.innerHTML = fmtLeft(r.expires_at ? r.expires_at - now : null);
+    });
+    renderStats();
+  }, 1000);
+  setInterval(renderTicketClock, 5000);
+
+  $('scope').dispatchEvent(new Event('change'));
+  refresh();
+  // 实时同步：本页操作后立即 refresh()，此外 5 秒轮询一次；
+  // 切回页签 / 窗口重新获得焦点时立刻补一次，不等轮询。
+  setInterval(refresh, 5000);
+  document.addEventListener('visibilitychange', function(){ if (!document.hidden) refresh(); });
+  window.addEventListener('focus', function(){ refresh(); });
+})();
+</script>
+
+<script>
+/* 目录导航：独立脚本，不改动原有业务逻辑 */
+(function(){
+  'use strict';
+  var META = {
+    overview:{title:'总览', layer:'工作台',
+      desc:'当前组网状态、在线设备与常用操作入口。左侧目录按「进网 → 端口 → 权限」三层组织。'},
+    links:{title:'地址与证书', layer:'工作台',
+      desc:'所有服务的访问地址，以及新设备必须安装的根证书与 iOS 描述文件。仅在组网内可用。'},
+    audit:{title:'操作日志', layer:'工作台',
+      desc:'最近 20 条配置变更，包含操作者、动作和详情。'},
+    admit:{title:'① 入网准入', layer:'第 1 层 · 进网',
+      desc:'审批申请：点「同意」弹出配置面板，一次选好要放行的服务、有效期和常用设置，确认后才签发通行证。不勾选 = 一个端口都不放行。'},
+    devices:{title:'② 设备与服务', layer:'第 2 层 · 勾选放行',
+      desc:'维护「我有哪些服务」，并对每台已准入设备勾选放行。上方「已批准准入」列出所有批准过的申请（含批准时没拿到组网 IP 的历史单），批准之后随时在这里改权限。没勾选服务的设备，所有端口一律拒绝。'},
+    rules:{title:'③ 高级端口规则', layer:'第 2 层 · 手工规则',
+      desc:'需要按单个 IP 精细控制时用：手工 IP + 端口放行或禁止，可设有效期、临时停用，并查看本机真实暴露的端口。'},
+    guest:{title:'④ 账户权限', layer:'第 3 层 · 权限',
+      desc:'决定能拿到什么系统权限：访客只有 SFTP、没有 shell 与 sudo；保护名单是永远放行的救援通道。'},
+    system:{title:'设置与原理', layer:'系统',
+      desc:'网络主密码的查看与变更、全局默认策略、面板登录密码，以及三层权限模型与 root 边界的完整说明。'}
+  };
+  function show(g){
+    if(!META[g]) g = 'overview';
+    var blocks = document.querySelectorAll('[data-group]');
+    for(var i=0;i<blocks.length;i++)
+      blocks[i].style.display = blocks[i].getAttribute('data-group') === g ? '' : 'none';
+    var items = document.querySelectorAll('.nav-item');
+    for(var j=0;j<items.length;j++)
+      items[j].classList.toggle('active', items[j].getAttribute('data-go') === g);
+    var m = META[g];
+    document.getElementById('page-title').textContent = m.title;
+    document.getElementById('page-desc').textContent = m.desc;
+    document.getElementById('crumb-layer').textContent = m.layer;
+    document.title = m.title + ' · EasyTier 访问控制';
+    if(location.hash !== '#' + g) history.replaceState(null, '', '#' + g);
+    window.scrollTo(0, 0);
+    if (typeof window.__aclRefresh === 'function') window.__aclRefresh();
+  }
+  document.addEventListener('click', function(e){
+    var t = e.target && e.target.closest ? e.target.closest('[data-go]') : null;
+    if(!t) return;
+    e.preventDefault();
+    show(t.getAttribute('data-go'));
+  });
+  window.addEventListener('hashchange', function(){ show(location.hash.slice(1)); });
+
+  function syncMode(){
+    var m = document.getElementById('mode');
+    var b = document.getElementById('mode-badge');
+    if(!m || !b) return;
+    var white = m.value === 'whitelist';
+    b.textContent = '当前模式：' + (white ? '默认拒绝（未登记设备）' : '默认放行（未登记设备）');
+    b.style.color = white ? 'var(--amber)' : 'var(--fg)';
+    b.style.borderColor = white ? 'var(--amber)' : '';
+  }
+  var modeSel = document.getElementById('mode');
+  if(modeSel) modeSel.addEventListener('change', syncMode);
+  setInterval(syncMode, 3000);
+  syncMode();
+  show(location.hash.slice(1) || 'overview');
+})();
+</script>
+
+<script>
+/* 一键安装证书：独立模块，不依赖也不修改上面的业务脚本。
+   只做三件事：读服务清单、触发签发、生成下载链接。 */
+(function(){
+  var listEl = document.getElementById('setup-list');
+  var msgEl  = document.getElementById('setup-msg');
+  var fullEl = document.getElementById('setup-mode-full');
+  if(!listEl) return;
+
+  var services = [];
+
+  function say(t, bad){
+    if(!msgEl) return;
+    msgEl.textContent = t || '';
+    msgEl.style.color = bad ? 'var(--red)' : 'var(--dim)';
+  }
+
+  function esc(s){
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+
+  function render(){
+    if(!services.length){
+      listEl.innerHTML = '<div class="empty">还没有登记服务。先到「② 设备与服务 → 服务清单」里添加，或从监听端口一键生成。</div>';
+      return;
+    }
+    var html = '';
+    for(var i=0;i<services.length;i++){
+      var s = services[i];
+      var st, cls;
+      if(!s.enabled){ st = '已停用'; cls = ''; }
+      else if(s.has_leaf){ st = '证书就绪'; cls = 'ok'; }
+      else if(s.has_ca){ st = '待签站点证书'; cls = 'warn'; }
+      else { st = '未签发'; cls = 'warn'; }
+      html += '<label class="setup-item">'
+        + '<input type="checkbox" data-sid="' + esc(s.id) + '"'
+        + (s.enabled ? ' checked' : ' disabled') + '>'
+        + '<span class="si-main">'
+        + '<span class="si-name">' + esc(s.name || s.id) + '</span>'
+        + '<span class="si-sub">端口 ' + esc((s.ports || []).join(', ') || '—')
+        + ' · id ' + esc(s.sid || s.id) + '</span>'
+        + '</span>'
+        + '<span class="si-state ' + cls + '">' + st + '</span>'
+        + '</label>';
+    }
+    listEl.innerHTML = html;
+  }
+
+  function load(){
+    fetch('/api/certs/status', {credentials:'same-origin'})
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        services = (d && d.services) || [];
+        render();
+        if(!d.has_root_ca){
+          say('服务器上还没有根 CA，无法签发证书。请先部署根 CA（deploy-access-control.sh 会自动生成）。', true);
+        }
+      })
+      .catch(function(e){ say('读取证书状态失败：' + e, true); });
+  }
+
+  function checked(){
+    var out = [];
+    var boxes = listEl.querySelectorAll('input[type=checkbox][data-sid]');
+    for(var i=0;i<boxes.length;i++){
+      if(boxes[i].checked && !boxes[i].disabled) out.push(boxes[i].getAttribute('data-sid'));
+    }
+    return out;
+  }
+
+  function dl(url){
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = '';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  }
+
+  var issueBtn = document.getElementById('setup-issue');
+  if(issueBtn) issueBtn.addEventListener('click', function(){
+    var ids = checked();
+    if(!ids.length){ say('先勾选要签发证书的服务。', true); return; }
+    issueBtn.disabled = true;
+    say('正在签发 ' + ids.length + ' 个服务的证书…');
+    var done = 0, errs = [];
+    function next(i){
+      if(i >= ids.length){
+        issueBtn.disabled = false;
+        load();
+        if(errs.length) say('完成 ' + done + ' 个，失败 ' + errs.length + ' 个：' + errs.join('；'), true);
+        else say('已签发 ' + done + ' 个服务的证书。现在可以下载安装脚本了。');
+        return;
+      }
+      fetch('/api/certs/issue', {
+        method:'POST', credentials:'same-origin',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({id: ids[i]})
+      }).then(function(r){ return r.json(); })
+        .then(function(d){
+          if(d && d.ok) done++; else errs.push(ids[i] + ':' + ((d && d.error) || '失败'));
+          next(i+1);
+        })
+        .catch(function(e){ errs.push(ids[i] + ':' + e); next(i+1); });
+    }
+    next(0);
+  });
+
+  function mode(){
+    return (fullEl && fullEl.checked) ? 'full' : 'select';
+  }
+
+  var p1 = document.getElementById('setup-dl-ps1');
+  if(p1) p1.addEventListener('click', function(){
+    dl('/bootstrap/install.ps1?mode=' + mode());
+    say('已开始下载安装脚本。请与 .bat 启动器放在同一目录。');
+  });
+  var p2 = document.getElementById('setup-dl-bat');
+  if(p2) p2.addEventListener('click', function(){
+    dl('/bootstrap/install.bat?mode=' + mode());
+    say('已开始下载启动器。右键它以管理员身份运行即可。');
+  });
+  var p3 = document.getElementById('setup-dl-root');
+  if(p3) p3.addEventListener('click', function(){
+    dl('/ca.crt');
+    say('已开始下载根 CA（全量信任用）。');
+  });
+
+  if(fullEl) fullEl.addEventListener('change', function(){
+    say(fullEl.checked
+      ? '全量模式：脚本只装根 CA，组网内所有 HTTPS 站点都会被信任。'
+      : '按服务勾选：只信任勾选服务的证书，其余站点仍提示不安全。');
+  });
+
+  load();
+  setInterval(load, 20000);
+})();
+</script>
+<script>
+/* GitHub Pages 静态演示引导：底部说明条 + 支持 ?tab=xxx 直达某个分组（截图 / 分享用） */
+(function(){
+  'use strict';
+  function boot(){
+    var css = document.createElement('style');
+    css.textContent = "#demo-bar{position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#1f6feb;color:#fff;font:12.5px/1.6 -apple-system,BlinkMacSystemFont,'Microsoft YaHei',sans-serif;padding:7px 16px;text-align:center;box-shadow:0 -2px 10px rgba(0,0,0,.45)}#demo-bar a{color:#fff;text-decoration:underline;margin-left:6px}body{padding-bottom:36px}";
+    document.head.appendChild(css);
+    var bar = document.createElement('div');
+    bar.id = 'demo-bar';
+    bar.innerHTML = '<b>静态演示</b> · 数据均为虚构示例（10.10.10.0/24），操作只保存在本页内存、刷新即还原' +
+                    ' · <a href="./index.html">返回项目介绍</a>';
+    document.body.appendChild(bar);
+    var q = new URLSearchParams(location.search);
+    var tab = q.get('tab');
+    if (tab){
+      setTimeout(function(){
+        var el = document.querySelector('.nav-item[data-go="' + tab + '"]');
+        if (el) el.click();
+        var y = parseInt(q.get('y') || '0', 10);
+        if (y) setTimeout(function(){ window.scrollTo(0, y); }, 300);
+      }, 420);
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
+</script>
+</body>
+</html>
